@@ -6,6 +6,7 @@
   <title>Mapeando Lacustre</title>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.draw/1.0.4/leaflet.draw.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -68,6 +69,16 @@
     .tool-btn.neutral:hover { background:#2a4f6a; }
     .tool-btn.accent { background:#1a2040; color:#7aaabb; border-color:#2a3a6a; }
     .tool-btn.accent:hover { background:#1565c0; color:#fff; border-color:#1565c0; }
+
+    /* Supabase status dot */
+    .supa-dot {
+      width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0;
+      background: #555; transition: background 0.3s;
+    }
+    .supa-dot.ok   { background: #27ae60; box-shadow: 0 0 5px #27ae6088; }
+    .supa-dot.err  { background: #e74c3c; }
+    .supa-dot.sync { background: #f39c12; }
+    .supa-label { font-size: 0.68rem; color: #5a8aaa; white-space: nowrap; }
 
     /* map name chip */
     .map-name-chip {
@@ -336,6 +347,10 @@
     <button class="tool-btn neutral" onclick="saveCurrentMap()" title="Salvar mapa">💾 Salvar</button>
     <button class="tool-btn accent"  onclick="openMapsModal()"  title="Gerenciar mapas">📂 Mapas</button>
     <button class="tool-btn accent"  onclick="generateLink()"   title="Gerar link somente leitura" id="btn-link">🔗 Link</button>
+    <div style="display:flex;align-items:center;gap:4px;margin-left:4px" title="Status Supabase">
+      <div class="supa-dot" id="supa-dot"></div>
+      <span class="supa-label" id="supa-label">nuvem</span>
+    </div>
   </div>
 </div>
 
@@ -939,7 +954,64 @@ function decodePayload(str) {
 }
 
 /* ═══════════════════════════════════════════════
-   MULTI-MAP  (localStorage)
+   SUPABASE CONFIG
+══════════════════════════════════════════════════ */
+const SUPA_URL = 'https://qoadkpyoqkiujivpkiww.supabase.co';
+const SUPA_KEY = 'sb_publishable_tBIcl4yGQ2XmPnFwbmlNLQ_8HHHRmZE';
+let supa = null;
+
+function supaStatus(state, label) {
+  const dot = document.getElementById('supa-dot');
+  const lbl = document.getElementById('supa-label');
+  if (!dot) return;
+  dot.className = 'supa-dot ' + state;
+  lbl.textContent = label;
+}
+
+try {
+  supa = window.supabase.createClient(SUPA_URL, SUPA_KEY);
+  supaStatus('ok', 'nuvem');
+} catch(e) {
+  console.warn('Supabase indisponível:', e);
+  supaStatus('err', 'offline');
+}
+
+async function supaFetchMaps() {
+  if (!supa) return [];
+  try {
+    const { data, error } = await supa.from('maps').select('*').order('updated_at', { ascending: false });
+    if (error) throw error;
+    return (data || []).map(r => ({ id: r.id, name: r.name, date: r.updated_at, data: r.data }));
+  } catch(e) { console.warn('Supabase fetch:', e); return []; }
+}
+
+async function supaUpsertMap(id, name, payload) {
+  if (!supa) return;
+  supaStatus('sync', 'salvando…');
+  try {
+    const { error } = await supa.from('maps').upsert(
+      { id, name, data: payload, updated_at: new Date().toISOString() },
+      { onConflict: 'id' }
+    );
+    if (error) throw error;
+    supaStatus('ok', 'salvo ✔');
+    setTimeout(() => supaStatus('ok', 'nuvem'), 2500);
+  } catch(e) {
+    console.warn('Supabase upsert:', e);
+    supaStatus('err', 'erro');
+  }
+}
+
+async function supaDeleteMap(id) {
+  if (!supa) return;
+  try {
+    const { error } = await supa.from('maps').delete().eq('id', id);
+    if (error) throw error;
+  } catch(e) { console.warn('Supabase delete:', e); }
+}
+
+/* ═══════════════════════════════════════════════
+   MULTI-MAP  (localStorage + Supabase)
 ══════════════════════════════════════════════════ */
 const LS_KEY = 'lacustre_maps';
 let currentMapId = null;
@@ -948,8 +1020,8 @@ let currentMapName = 'Mapa sem título';
 function getSavedMaps() {
   try { return JSON.parse(localStorage.getItem(LS_KEY) || '[]'); } catch { return []; }
 }
-function setSavedMaps(maps) {
-  try { localStorage.setItem(LS_KEY, JSON.stringify(maps)); } catch { toast('Erro ao salvar no navegador.', true); }
+function setSavedMapsLocal(maps) {
+  try { localStorage.setItem(LS_KEY, JSON.stringify(maps)); } catch {}
 }
 
 function updateMapNameLabel() {
@@ -962,30 +1034,37 @@ function promptRename() {
   if (n && n.trim()) { currentMapName = n.trim(); updateMapNameLabel(); }
 }
 
-function saveCurrentMap() {
+async function saveCurrentMap() {
   if (readOnly) return;
   if (!areas.length) { toast('Nenhuma área para salvar.', true); return; }
-  const maps = getSavedMaps();
+
+  if (!currentMapId) currentMapId = 'map_' + Date.now();
+
   const payload = areasToPayload(currentMapName);
+  const entry = { id: currentMapId, name: currentMapName, date: payload.date, data: payload };
 
-  if (currentMapId) {
-    const i = maps.findIndex(m => m.id === currentMapId);
-    if (i !== -1) { maps[i] = { id: currentMapId, name: currentMapName, date: payload.date, data: payload }; }
-    else { maps.push({ id: currentMapId, name: currentMapName, date: payload.date, data: payload }); }
-  } else {
-    currentMapId = 'map_' + Date.now();
-    maps.push({ id: currentMapId, name: currentMapName, date: payload.date, data: payload });
-  }
+  const maps = getSavedMaps();
+  const i = maps.findIndex(m => m.id === currentMapId);
+  if (i !== -1) maps[i] = entry; else maps.push(entry);
+  setSavedMapsLocal(maps);
 
-  setSavedMaps(maps);
-  toast('✔ Mapa salvo!');
+  toast('💾 Salvando na nuvem…');
+  await supaUpsertMap(currentMapId, currentMapName, payload);
+  toast('✔ Mapa salvo na nuvem!');
 }
 
-function loadMap(id) {
-  const maps = getSavedMaps();
-  const entry = maps.find(m => m.id === id);
+async function loadMap(id) {
+  // Try local first, then Supabase
+  let maps = getSavedMaps();
+  let entry = maps.find(m => m.id === id);
+  if (!entry && supa) {
+    try {
+      const { data } = await supa.from('maps').select('*').eq('id', id).single();
+      if (data) entry = { id: data.id, name: data.name, date: data.updated_at, data: data.data };
+    } catch(e) {}
+  }
   if (!entry) return;
-  currentMapId   = id;
+  currentMapId   = entry.id;
   currentMapName = entry.name;
   updateMapNameLabel();
   payloadToAreas(entry.data);
@@ -993,11 +1072,12 @@ function loadMap(id) {
   toast(`Mapa "${entry.name}" carregado.`);
 }
 
-function deleteMap(id) {
+async function deleteMap(id) {
   if (!confirm('Excluir este mapa salvo?')) return;
   const maps = getSavedMaps().filter(m => m.id !== id);
-  setSavedMaps(maps);
-  if (currentMapId === id) { currentMapId = null; }
+  setSavedMapsLocal(maps);
+  if (currentMapId === id) currentMapId = null;
+  await supaDeleteMap(id);
   renderMapsModal();
   toast('Mapa excluído.');
 }
@@ -1016,8 +1096,8 @@ function createNewMap() {
   toast(`Novo mapa "${n}" criado.`);
 }
 
-function renderMapsModal() {
-  const maps = getSavedMaps();
+function renderMapsModal(mapList) {
+  const maps = mapList || getSavedMaps();
   const el   = document.getElementById('maps-list');
   document.getElementById('link-box').classList.remove('on');
 
@@ -1029,7 +1109,7 @@ function renderMapsModal() {
   el.innerHTML = maps.map(m => {
     const d = new Date(m.date);
     const dateStr = d.toLocaleDateString('pt-BR') + ' ' + d.toLocaleTimeString('pt-BR', {hour:'2-digit',minute:'2-digit'});
-    const count = (m.data.areas||[]).length;
+    const count = (m.data && m.data.areas ? m.data.areas.length : 0);
     return `
     <div class="map-item">
       <div class="map-item-info">
@@ -1045,10 +1125,20 @@ function renderMapsModal() {
   }).join('');
 }
 
-function openMapsModal() {
-  renderMapsModal();
+async function openMapsModal() {
   document.getElementById('maps-modal-bg').classList.add('open');
+  const el = document.getElementById('maps-list');
+  el.innerHTML = '<div style="color:#4a7a9a;font-size:0.8rem;padding:8px 0">⏳ Carregando da nuvem…</div>';
+
+  const supaMaps = await supaFetchMaps();
+  if (supaMaps.length) {
+    setSavedMapsLocal(supaMaps);
+    renderMapsModal(supaMaps);
+  } else {
+    renderMapsModal();
+  }
 }
+
 function closeMapsModal() {
   document.getElementById('maps-modal-bg').classList.remove('open');
 }
@@ -1069,9 +1159,15 @@ function generateLink() {
   }
 }
 
-function generateLinkForMap(id) {
-  const maps = getSavedMaps();
-  const entry = maps.find(m => m.id === id);
+async function generateLinkForMap(id) {
+  let maps = getSavedMaps();
+  let entry = maps.find(m => m.id === id);
+  if (!entry && supa) {
+    try {
+      const { data } = await supa.from('maps').select('*').eq('id', id).single();
+      if (data) entry = { id: data.id, name: data.name, date: data.updated_at, data: data.data };
+    } catch(e) {}
+  }
   if (!entry) return;
   const encoded = encodePayload(entry.data);
   const url = location.href.split('#')[0] + '#view=' + encoded;
@@ -1182,6 +1278,24 @@ renderList();
     } catch(e) {
       toast('Link inválido ou corrompido.', true);
     }
+  }
+})();
+
+// Auto-carregar mapas do Supabase ao abrir a página
+(async function() {
+  if (readOnly || !supa) return;
+  try {
+    supaStatus('sync', 'conectando…');
+    const supaMaps = await supaFetchMaps();
+    if (supaMaps.length) {
+      setSavedMapsLocal(supaMaps);
+      supaStatus('ok', 'nuvem ✔');
+    } else {
+      supaStatus('ok', 'nuvem');
+    }
+    setTimeout(() => supaStatus('ok', 'nuvem'), 2000);
+  } catch(e) {
+    supaStatus('err', 'offline');
   }
 })();
 </script>
