@@ -2,8 +2,13 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Mapeando Lacustre</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>Mapeamento Lacustre</title>
+  <!-- CSP: bloqueia scripts externos não autorizados e injeção de recursos -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' data: blob: https://fonts.googleapis.com https://fonts.gstatic.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://*.tile.openstreetmap.org https://server.arcgisonline.com https://*.opentopomap.org https://qoadkpyoqkiujivpkiww.supabase.co; img-src * data: blob:; connect-src https://qoadkpyoqkiujivpkiww.supabase.co https://*.tile.openstreetmap.org https://server.arcgisonline.com https://*.opentopomap.org;"  />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none'><circle cx='10' cy='10' r='7.5' stroke='%234a9ede' stroke-width='1.6'/><circle cx='10' cy='10' r='2.2' fill='%234a9ede'/><line x1='10' y1='1' x2='10' y2='5.2' stroke='%234a9ede' stroke-width='1.6' stroke-linecap='round'/><line x1='10' y1='14.8' x2='10' y2='19' stroke='%234a9ede' stroke-width='1.6' stroke-linecap='round'/><line x1='1' y1='10' x2='5.2' y2='10' stroke='%234a9ede' stroke-width='1.6' stroke-linecap='round'/><line x1='14.8' y1='10' x2='19' y2='10' stroke='%234a9ede' stroke-width='1.6' stroke-linecap='round'/></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.draw/1.0.4/leaflet.draw.css" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
@@ -11,503 +16,700 @@
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
     body {
-      font-family: 'Segoe UI', Arial, sans-serif;
-      background: #0f1923;
-      color: #dce8f0;
-      height: 100vh;
+      font-family: 'Inter', 'Segoe UI', sans-serif;
+      background: #0d1b2a;
+      color: #c5d5e4;
+      height: 100dvh;
       display: flex;
       flex-direction: column;
       overflow: hidden;
     }
 
-    /* ── TOOLBAR ───────────────────────────────── */
+    /* ══════════════════════════════════════
+       TOOLBAR
+    ══════════════════════════════════════ */
     .toolbar {
-      background: #13222f;
-      border-bottom: 2px solid #1e3a50;
+      background: #101e2d;
+      border-bottom: 1px solid #1a3048;
       padding: 0 14px;
-      height: 50px;
+      height: 48px;
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 4px;
       flex-shrink: 0;
-      overflow-x: auto;
-      overflow-y: hidden;
-    }
-    .toolbar::-webkit-scrollbar { height: 3px; }
-    .toolbar::-webkit-scrollbar-thumb { background: #1e3a50; border-radius: 3px; }
-
-    .toolbar h1 { font-size: 0.9rem; font-weight: 700; color: #e94560; white-space: nowrap; flex-shrink: 0; }
-    .divider { width: 1px; height: 28px; background: #1e3a50; flex-shrink: 0; }
-    .tb-spacer { flex: 1; min-width: 8px; }
-
-    /* Draw tools group */
-    #draw-tools { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
-
-    /* Map management group */
-    .tb-map-group { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
-
-    .tool-btn {
-      display: flex; align-items: center; gap: 5px;
-      padding: 5px 11px; border: 2px solid transparent;
-      border-radius: 7px; font-size: 0.76rem; font-weight: 700;
-      cursor: pointer; transition: all 0.15s; white-space: nowrap; flex-shrink: 0;
+      position: relative;
+      z-index: 900;
     }
 
-    .tool-btn.poly  { background:#1a3a1a; color:#5dcc6a; border-color:#2a5a2a; }
-    .tool-btn.poly:hover, .tool-btn.poly.on  { background:#27ae60; color:#fff; border-color:#27ae60; }
-    .tool-btn.rect  { background:#1a2e3a; color:#5baee0; border-color:#1e3a4a; }
-    .tool-btn.rect:hover, .tool-btn.rect.on  { background:#1565c0; color:#fff; border-color:#1565c0; }
-    .tool-btn.circ  { background:#2a1a3a; color:#b05de0; border-color:#3a2a4a; }
-    .tool-btn.circ:hover, .tool-btn.circ.on  { background:#7b1fa2; color:#fff; border-color:#7b1fa2; }
-    .tool-btn.mrk   { background:#2a2a1a; color:#d4b44a; border-color:#3a3a1a; }
-    .tool-btn.mrk:hover,  .tool-btn.mrk.on   { background:#f39c12; color:#fff; border-color:#f39c12; }
-    .tool-btn.finish-btn { background:#0d2e1a; color:#4dd88a; border-color:#1a5a32; }
-    .tool-btn.finish-btn:hover { background:#27ae60; color:#fff; border-color:#27ae60; }
-    .tool-btn.cancel-btn { background:#3a1a1a; color:#e07070; border-color:#5a2a2a; }
-    .tool-btn.cancel-btn:hover { background:#c62828; color:#fff; border-color:#c62828; }
-    .tool-btn.neutral { background:#1e3a50; color:#dce8f0; border-color:#2a4f6a; }
-    .tool-btn.neutral:hover { background:#2a4f6a; }
-    .tool-btn.accent { background:#1a2040; color:#7aaabb; border-color:#2a3a6a; }
-    .tool-btn.accent:hover { background:#1565c0; color:#fff; border-color:#1565c0; }
-
-    /* Supabase status dot */
-    .supa-dot {
-      width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0;
-      background: #555; transition: background 0.3s;
-    }
-    .supa-dot.ok   { background: #27ae60; box-shadow: 0 0 5px #27ae6088; }
-    .supa-dot.err  { background: #e74c3c; }
-    .supa-dot.sync { background: #f39c12; }
-    .supa-label { font-size: 0.68rem; color: #5a8aaa; white-space: nowrap; }
-
-    /* map name chip */
-    .map-name-chip {
-      display:flex; align-items:center; gap:5px;
-      padding:5px 11px; border-radius:7px; font-size:0.76rem; font-weight:700;
-      background:#0b1820; border:1px dashed #2a4f6a; color:#9ab8cc; cursor:pointer;
-      max-width:160px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; flex-shrink:0;
-    }
-    .map-name-chip:hover { border-color:#7aaabb; color:#dce8f0; }
-
-    /* read-only banner */
-    #readonly-banner {
-      display:none;
-      background:#7b1fa2; color:#fff; font-size:0.8rem; font-weight:700;
-      padding:7px 18px; text-align:center; letter-spacing:0.5px; flex-shrink:0;
-    }
-    #readonly-banner a { color:#e0aaff; cursor:pointer; text-decoration:underline; margin-left:10px; font-weight:400; }
-
-    /* Color picker */
-    .color-wrap { display:flex; align-items:center; gap:6px; font-size:0.74rem; color:#7aaabb; }
-    .swatches { display:flex; gap:4px; }
-    .sw {
-      width:20px; height:20px; border-radius:50%; cursor:pointer;
-      border:3px solid transparent; transition:border-color 0.14s; flex-shrink:0;
-    }
-    .sw.on { border-color:#fff; }
-    input[type=color].cpick {
-      width:26px; height:26px; padding:0; border:none; border-radius:50%;
-      cursor:pointer; background:none; overflow:hidden;
-    }
-
-    /* ── SIDEBAR FILTER CHIPS ─────────────────────── */
-    .sb-filters { padding:6px 9px; border-bottom:1px solid #1e3a50; display:flex; flex-wrap:wrap; gap:4px; }
-    .fchip {
-      padding:3px 9px; border:1px solid #2a4f6a; border-radius:12px;
-      background:#0b1820; color:#7aaabb; font-size:0.68rem; font-weight:700;
-      cursor:pointer; transition:all 0.14s; white-space:nowrap; line-height:1.6;
-    }
-    .fchip:hover { border-color:#5a8aaa; color:#dce8f0; }
-    .fchip.on { color:#fff; }
-    .fchip.all.on  { background:#1e3a50; color:#dce8f0; border-color:#5a8aaa; }
-    .fchip.p.on    { background:#e74c3c33; color:#e74c3c; border-color:#e74c3c; }
-    .fchip.r.on    { background:#e67e2233; color:#e67e22; border-color:#e67e22; }
-    .fchip.m.on    { background:#3498db33; color:#3498db; border-color:#3498db; }
-    .fchip.a.on    { background:#27ae6033; color:#27ae60; border-color:#27ae60; }
-    .fchip.o.on    { background:#8e44ad33; color:#8e44ad; border-color:#8e44ad; }
-
-    /* ── MAIN ──────────────────────────────────── */
-    .main { display:flex; flex:1; overflow:hidden; }
-    #map  { flex:1; position:relative; }
-
-    /* ── LIVE MEASURE BADGE ──────────────────── */
-    #measure-badge {
-      position: absolute;
-      bottom: 30px; left: 50%; transform: translateX(-50%);
-      background: rgba(15,25,35,0.92);
-      border: 1px solid #1e3a50;
-      border-radius: 20px;
-      padding: 7px 18px;
-      font-size: 0.8rem;
-      color: #dce8f0;
-      z-index: 1000;
-      display: none;
-      pointer-events: none;
+    /* Logo */
+    .tb-logo {
+      font-size: 0.9rem;
+      font-weight: 700;
+      letter-spacing: -0.4px;
+      color: #dce8f4;
       white-space: nowrap;
-      box-shadow: 0 2px 10px rgba(0,0,0,0.5);
+      flex-shrink: 0;
+      user-select: none;
+      margin-right: 4px;
     }
-    #measure-badge strong { color: #27ae60; }
-    #measure-badge .seg-accent { color: #f1c40f; }
+    .tb-logo em { color: #4a9ede; font-style: normal; }
 
-    /* ── SIDEBAR ───────────────────────────────── */
-    .sidebar {
-      width: 300px; background: #13222f;
-      border-left: 2px solid #1e3a50;
+    .tb-sep { width: 1px; height: 20px; background: #1e3248; flex-shrink: 0; margin: 0 6px; }
+    .tb-spacer { flex: 1 1 0; min-width: 0; }
+
+    /* Map name / selector */
+    .map-name-btn {
+      display: flex; align-items: center; gap: 5px;
+      padding: 5px 10px; border: 1px solid transparent; border-radius: 7px;
+      background: transparent; color: #7a9ab8; font-size: 0.76rem; font-weight: 500;
+      cursor: pointer; white-space: nowrap; max-width: 200px; flex-shrink: 1;
+      overflow: hidden; text-overflow: ellipsis;
+      transition: all 0.13s; font-family: inherit;
+    }
+    .map-name-btn:hover, .map-name-btn.open { background: #162535; border-color: #1e3248; color: #c5d5e4; }
+    .map-name-btn .mn-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .map-name-btn .caret { font-size: 0.58rem; flex-shrink: 0; opacity: 0.55; }
+
+    /* Generic toolbar button */
+    .tb-btn {
+      display: flex; align-items: center; gap: 4px;
+      padding: 5px 11px; border: 1px solid transparent; border-radius: 7px;
+      font-size: 0.75rem; font-weight: 500; cursor: pointer;
+      transition: all 0.13s; white-space: nowrap; flex-shrink: 0;
+      font-family: inherit; background: transparent; color: #7a9ab8;
+    }
+    .tb-btn:hover { background: #162535; color: #c5d5e4; border-color: #1e3248; }
+    .tb-btn.on, .tb-btn.active { background: #162535; color: #4a9ede; border-color: #284c6e; }
+    .tb-btn.primary { background: #173650; color: #6dbcf5; border-color: #1e4a6e; }
+    .tb-btn.primary:hover { background: #1e4a6e; color: #fff; }
+    .tb-btn.finish { background: #0d2a18; color: #4dd88a; border-color: #1a4a28; }
+    .tb-btn.finish:hover { background: #1e6b35; color: #fff; }
+    .tb-btn.cancel-btn { background: #2a1515; color: #e07070; border-color: #3e1e1e; }
+    .tb-btn.cancel-btn:hover { background: #c62828; color: #fff; }
+    .tb-btn.area-toggle { background: #0d2a18; color: #4dd88a; border-color: #1a4a28; }
+    .tb-btn.area-toggle:hover, .tb-btn.area-toggle.on { background: #1e6b35; color: #fff; border-color: #27ae60; }
+
+    /* ── FLOATING DROPDOWNS (shared) ── */
+    .floatdd {
+      display: none;
+      position: fixed;
+      background: #101e2d;
+      border: 1px solid #1e3248;
+      border-radius: 10px;
+      padding: 5px;
+      z-index: 9999;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.65);
+    }
+    .floatdd.open { display: flex; flex-direction: column; gap: 2px; }
+
+    .dd-item {
+      padding: 8px 13px; border: none; border-radius: 6px;
+      background: transparent; color: #c5d5e4;
+      font-size: 0.78rem; font-weight: 500; cursor: pointer;
+      text-align: left; white-space: nowrap; transition: background 0.12s;
+      font-family: inherit;
+    }
+    .dd-item:hover { background: #162535; }
+    .dd-item.on { background: #162535; color: #4dd88a; }
+
+    /* ── MAPS DROPDOWN ── */
+    .maps-floatdd {
+      min-width: 320px;
+      max-width: 94vw;
+      max-height: 72vh;
+      overflow-y: auto;
+      padding: 0 0 6px;
+    }
+    .maps-floatdd::-webkit-scrollbar { width: 4px; }
+    .maps-floatdd::-webkit-scrollbar-thumb { background: #1e3248; border-radius: 4px; }
+
+    .mdd-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 12px 8px;
+      font-size: 0.72rem; font-weight: 700; color: #dce8f4;
+      letter-spacing: 0.2px; border-bottom: 1px solid #1e3248;
+      margin-bottom: 4px;
+    }
+    .mdd-section-label {
+      font-size: 0.62rem; font-weight: 600; text-transform: uppercase;
+      letter-spacing: 0.8px; color: #3d6080; padding: 6px 12px 3px;
+    }
+    .mdd-item {
+      display: flex; align-items: center; gap: 8px;
+      padding: 9px 10px; border-radius: 8px; cursor: pointer;
+      transition: background 0.12s; border: 1px solid transparent;
+    }
+    .mdd-item:hover { background: #162535; }
+    .mdd-item.active {
+      background: #0d2a40; border-color: #1e4a6e;
+    }
+    .mdd-item.active:hover { background: #112f48; }
+    .mdd-item .mi-name {
+      flex: 1; font-size: 0.8rem; font-weight: 500; color: #c5d5e4;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      display: flex; align-items: center; gap: 6px;
+    }
+    .mdd-item.active .mi-name { color: #6dbcf5; font-weight: 600; }
+    .mdd-item .mi-meta { font-size: 0.66rem; color: #6a8aaa; margin-top: 2px; }
+    .mi-badge {
+      font-size: 0.58rem; background: #173650; color: #4a9ede;
+      padding: 1px 6px; border-radius: 6px; font-weight: 700;
+      flex-shrink: 0; letter-spacing: 0.3px;
+    }
+
+    .mdd-sep { height: 1px; background: #1e3248; margin: 4px 0; }
+
+    .mdd-rename { display: flex; gap: 6px; padding: 3px 8px; }
+    .mdd-rename input { flex: 1; padding: 7px 10px; background: #0d1b2a; border: 1px solid #1e3248; border-radius: 7px; color: #c5d5e4; font-size: 0.76rem; font-family: inherit; }
+    .mdd-rename input:focus { outline: none; border-color: #4a9ede; }
+    .mdd-rename input::placeholder { color: #3d5a70; }
+    .mdd-rename button { padding: 7px 13px; border: none; border-radius: 7px; background: #173650; color: #6dbcf5; font-size: 0.74rem; font-weight: 600; cursor: pointer; font-family: inherit; white-space: nowrap; transition: background 0.12s; }
+    .mdd-rename button:hover { background: #1e4a6e; color: #fff; }
+
+    .mdd-link-box { display: none; background: #0d1b2a; border: 1px solid #1e3248; border-radius: 7px; padding: 8px 10px; margin: 2px 4px; }
+    .mdd-link-box.on { display: block; }
+    .mdd-link-box strong { color: #27ae60; display: block; margin-bottom: 4px; font-size: 0.72rem; font-weight: 600; }
+    .mdd-link-url { font-family: monospace; color: #5baee0; font-size: 0.67rem; word-break: break-all; }
+
+    /* Cloud status */
+    .cloud-status {
+      display: flex; align-items: center; gap: 4px;
+      padding: 4px 8px; flex-shrink: 0;
+    }
+    .supa-dot { width: 6px; height: 6px; border-radius: 50%; background: #3d5a6e; transition: background 0.3s; flex-shrink: 0; }
+    .supa-dot.ok   { background: #27ae60; box-shadow: 0 0 5px #27ae6055; }
+    .supa-dot.err  { background: #e74c3c; }
+    .supa-dot.sync { background: #f39c12; animation: pulse 0.8s infinite; }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+    .supa-label { font-size: 0.67rem; color: #6a8aaa; }
+
+
+    /* ── READONLY BANNER ── */
+    #readonly-banner {
+      display: none;
+      background: #0f1e36; color: #7a9ab8;
+      font-size: 0.74rem; font-weight: 500;
+      padding: 6px 16px; text-align: center; flex-shrink: 0;
+      border-bottom: 1px solid #1e3248; letter-spacing: 0.2px;
+    }
+
+    /* ══════════════════════════════════════
+       MAIN LAYOUT
+    ══════════════════════════════════════ */
+    .main { display: flex; flex: 1; overflow: hidden; position: relative; }
+    #map { flex: 1; position: relative; z-index: 0; }
+
+    /* ══════════════════════════════════════
+       FLOATING LEFT PANEL
+    ══════════════════════════════════════ */
+    .panel-toggle {
+      position: absolute;
+      top: 12px; left: 12px;
+      z-index: 800;
+      width: 34px; height: 34px; border-radius: 8px;
+      background: #101e2d; border: 1px solid #1e3248;
+      color: #7a9ab8; font-size: 1.1rem; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.45);
+      transition: all 0.13s; flex-shrink: 0;
+    }
+    .panel-toggle:hover { background: #162535; color: #c5d5e4; border-color: #2a4460; }
+    .panel-toggle.panel-open { background: #162535; color: #c5d5e4; border-color: #2a4460; }
+
+    .panel {
+      position: absolute; top: 0; left: 0; bottom: 0; z-index: 700;
+      width: 272px;
+      background: #101e2d;
+      border-right: 1px solid #1a3048;
       display: flex; flex-direction: column;
-      overflow: hidden; flex-shrink: 0;
+      transform: translateX(-100%);
+      transition: transform 0.22s cubic-bezier(0.22,1,0.36,1);
+      box-shadow: 6px 0 28px rgba(0,0,0,0.45);
     }
+    .panel.open { transform: translateX(0); }
 
-    .sb-head { padding:11px 13px 8px; background:#0b1820; border-bottom:1px solid #1e3a50; }
-    .sb-head h2 { font-size:0.8rem; font-weight:700; color:#e94560; text-transform:uppercase; letter-spacing:0.8px; }
-    .sb-stats { display:flex; gap:10px; margin-top:6px; }
-    .sb-stat { font-size:0.71rem; color:#5a8aaa; }
-    .sb-stat strong { color:#dce8f0; }
-
-    .sb-search { padding:7px 9px; border-bottom:1px solid #1e3a50; }
-    .sb-search input {
-      width:100%; padding:6px 10px; background:#0b1820;
-      border:1px solid #1e3a50; border-radius:6px;
-      color:#dce8f0; font-size:0.77rem;
+    .panel-head {
+      padding: 13px 14px 11px;
+      display: flex; align-items: center;
+      border-bottom: 1px solid #1a3048; flex-shrink: 0;
     }
-    .sb-search input:focus { outline:none; border-color:#e94560; }
-    .sb-search input::placeholder { color:#3a6080; }
+    .panel-head h2 { font-size: 0.74rem; font-weight: 600; color: #6a8aaa; text-transform: uppercase; letter-spacing: 0.9px; }
+
+    .panel-stat { padding: 5px 14px 7px; font-size: 0.69rem; color: #6a8aaa; border-bottom: 1px solid #1a3048; flex-shrink: 0; }
+    .panel-stat strong { color: #a0c0d8; }
+
+    /* Filters */
+    .panel-filters { padding: 8px 10px; border-bottom: 1px solid #1a3048; display: flex; flex-wrap: wrap; gap: 4px; flex-shrink: 0; }
+    .fchip {
+      padding: 3px 9px; border: 1px solid #1e3248; border-radius: 10px;
+      background: transparent; color: #6a8aaa; font-size: 0.67rem; font-weight: 600;
+      cursor: pointer; transition: all 0.12s; white-space: nowrap; font-family: inherit; line-height: 1.6;
+    }
+    .fchip:hover { border-color: #3d6080; color: #c5d5e4; }
+    .fchip.all.on  { background: #162535; color: #c5d5e4; border-color: #3d6080; }
+    .fchip.p.on    { background: #e74c3c1a; color: #e74c3c; border-color: #e74c3c; }
+    .fchip.r.on    { background: #e67e221a; color: #e67e22; border-color: #e67e22; }
+    .fchip.m.on    { background: #3498db1a; color: #3498db; border-color: #3498db; }
+    .fchip.a.on    { background: #27ae601a; color: #27ae60; border-color: #27ae60; }
+    .fchip.o.on    { background: #8e44ad1a; color: #8e44ad; border-color: #8e44ad; }
+
+    /* Search */
+    .panel-search { padding: 8px 10px; border-bottom: 1px solid #1a3048; flex-shrink: 0; }
+    .panel-search input {
+      width: 100%; padding: 6px 10px;
+      background: #0d1b2a; border: 1px solid #1a3048; border-radius: 7px;
+      color: #c5d5e4; font-size: 0.76rem; font-family: inherit;
+    }
+    .panel-search input:focus { outline: none; border-color: #4a9ede; }
+    .panel-search input::placeholder { color: #3d5a70; }
 
     /* Area list */
-    .area-list { flex:1; overflow-y:auto; padding:8px; }
+    .area-list { flex: 1; overflow-y: auto; padding: 8px; }
+    .area-list::-webkit-scrollbar { width: 3px; }
+    .area-list::-webkit-scrollbar-thumb { background: #1e3248; border-radius: 3px; }
 
     .area-card {
-      background:#0b1820; border-radius:8px; padding:10px 12px;
-      margin-bottom:7px; border-left:5px solid #27ae60;
-      transition:background 0.14s;
+      background: #0a1826; border-radius: 8px; padding: 10px 12px;
+      margin-bottom: 5px; border: 1px solid #1a3048;
+      transition: background 0.13s; cursor: pointer;
     }
-    .area-card:hover { background:#12283a; }
-    .area-card.selected { background:#12283a; box-shadow:0 0 0 2px #e9456055; }
+    .area-card:hover { background: #0f2235; border-color: #2a4460; }
+    .area-card.selected { background: #0f2235; border-color: #4a9ede55; outline: 1px solid #4a9ede22; }
 
-    .ac-header { display:flex; align-items:flex-start; justify-content:space-between; gap:6px; margin-bottom:4px; }
-    .ac-name { font-size:0.83rem; font-weight:700; color:#dce8f0; flex:1; }
-    .ac-cat { font-size:0.65rem; font-weight:700; padding:2px 7px; border-radius:10px; white-space:nowrap; }
+    .ac-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 6px; margin-bottom: 4px; }
+    .ac-name { font-size: 0.8rem; font-weight: 600; color: #dce8f4; flex: 1; line-height: 1.35; }
+    .ac-cat { font-size: 0.61rem; font-weight: 700; padding: 2px 7px; border-radius: 8px; white-space: nowrap; flex-shrink: 0; }
+    .ac-desc { font-size: 0.7rem; color: #7a9ab8; line-height: 1.4; margin-top: 4px; }
+    .ac-menu-btn {
+      padding: 2px 7px; border: none; border-radius: 5px;
+      background: transparent; color: #6a8aaa;
+      font-size: 1rem; cursor: pointer; line-height: 1;
+      font-family: inherit; transition: all 0.12s; flex-shrink: 0;
+      letter-spacing: 0.5px;
+    }
+    .ac-menu-btn:hover { background: #162535; color: #c5d5e4; }
 
-    .ac-meta { font-size:0.7rem; color:#4a7a9a; line-height:1.5; margin-bottom:5px; }
-    .ac-meta .highlight { color:#9ab8cc; }
+    .empty-state { text-align: center; color: #5a7a94; font-size: 0.76rem; padding: 36px 14px; line-height: 1.9; }
 
-    .ac-desc { font-size:0.71rem; color:#5a8aaa; line-height:1.4; margin-bottom:6px; }
+    /* Panel footer */
+    .panel-footer { padding: 8px; border-top: 1px solid #1a3048; flex-shrink: 0; }
+    .panel-footer-btn { width: 100%; padding: 7px; border: none; border-radius: 7px; background: #1e1010; color: #c07070; font-size: 0.73rem; font-weight: 600; cursor: pointer; font-family: inherit; transition: background 0.12s; }
+    .panel-footer-btn:hover { background: #c62828; color: #fff; }
 
-    .ac-actions { display:flex; gap:5px; }
-    .ac-btn { padding:4px 9px; border:none; border-radius:5px; font-size:0.7rem; font-weight:600; cursor:pointer; transition:background 0.14s; }
-    .ac-btn.zoom   { background:#1e3a50; color:#dce8f0; } .ac-btn.zoom:hover   { background:#2a4f6a; }
-    .ac-btn.edit   { background:#1a3060; color:#7aaabb; } .ac-btn.edit:hover   { background:#1565c0; color:#fff; }
-    .ac-btn.del    { background:#3a1a1a; color:#e07070; } .ac-btn.del:hover    { background:#c62828; color:#fff; }
+    /* ══════════════════════════════════════
+       MAP UI ELEMENTS
+    ══════════════════════════════════════ */
+    #measure-badge {
+      position: absolute; bottom: 28px; left: 50%; transform: translateX(-50%);
+      background: rgba(13,27,42,0.92); border: 1px solid #1e3248;
+      border-radius: 18px; padding: 6px 16px; font-size: 0.76rem;
+      color: #c5d5e4; z-index: 1000; display: none; pointer-events: none;
+      white-space: nowrap; box-shadow: 0 2px 10px rgba(0,0,0,0.5);
+    }
+    #measure-badge strong { color: #27ae60; }
 
-    .empty-state { text-align:center; color:#2a4f6a; font-size:0.8rem; padding:40px 16px; line-height:1.8; }
-    .empty-icon { font-size:2.2rem; margin-bottom:8px; }
+    #draw-cursor-tip {
+      position: fixed; background: rgba(13,27,42,0.95); border: 1px solid #1e3248;
+      border-radius: 6px; padding: 4px 10px; font-size: 0.75rem; color: #c5d5e4;
+      pointer-events: none; display: none; white-space: nowrap; z-index: 10001;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.5);
+    }
+    #draw-cursor-tip strong { color: #4dd88a; }
 
-    /* Sidebar footer */
-    .sb-footer { padding:9px; border-top:1px solid #1e3a50; background:#0b1820; display:flex; flex-direction:column; gap:6px; }
-    .sb-footer-row { display:flex; gap:6px; }
-    .fb { flex:1; padding:8px 5px; border:none; border-radius:7px; font-size:0.75rem; font-weight:700; cursor:pointer; transition:background 0.15s; }
-    .fb.exp { background:#1b5e20; color:#fff; } .fb.exp:hover { background:#2e7d32; }
-    .fb.imp { background:#1e3a50; color:#dce8f0; border:1px solid #2a4f6a; } .fb.imp:hover { background:#2a4f6a; }
-    .fb.clr { background:#3a1a1a; color:#e07070; } .fb.clr:hover { background:#c62828; color:#fff; }
+    .map-picking-side { cursor: crosshair !important; }
+    .map-picking-side .leaflet-interactive { cursor: crosshair !important; }
 
-    /* ── MODAL ─────────────────────────────────── */
-    .modal-bg { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.75); z-index:10000; align-items:center; justify-content:center; }
+    /* ══════════════════════════════════════
+       MODALS
+    ══════════════════════════════════════ */
+    .modal-bg { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.72); z-index:10000; align-items:center; justify-content:center; }
     .modal-bg.open { display:flex; }
-    .modal { background:#13222f; border:1px solid #2a4f6a; border-radius:14px; padding:22px; width:420px; max-width:96vw; max-height:90vh; overflow-y:auto; }
-    .modal h3 { font-size:0.97rem; color:#e94560; margin-bottom:16px; }
-
-    .modal-grid { display:grid; grid-template-columns:1fr 1fr; gap:0 12px; }
-    .modal-grid .full { grid-column:1/-1; }
-
-    .modal label { display:block; font-size:0.75rem; color:#7aaabb; margin-bottom:3px; margin-top:10px; }
+    .modal { background:#101e2d; border:1px solid #1e3248; border-radius:14px; padding:22px; width:400px; max-width:94vw; max-height:88vh; overflow-y:auto; }
+    .modal h3 { font-size:0.9rem; color:#8aacca; margin-bottom:16px; font-weight:600; }
+    .modal label { display:block; font-size:0.72rem; color:#5a8aaa; margin-bottom:3px; margin-top:10px; }
     .modal label:first-child { margin-top:0; }
     .req { color:#e94560; }
-
-    .modal input, .modal textarea, .modal select {
-      width:100%; padding:8px 11px; background:#0b1820;
-      border:1px solid #1e3a50; border-radius:7px;
-      color:#dce8f0; font-size:0.82rem; font-family:inherit;
-    }
-    .modal input:focus, .modal textarea:focus, .modal select:focus { outline:none; border-color:#e94560; }
+    .modal input, .modal textarea, .modal select { width:100%; padding:8px 11px; background:#0d1b2a; border:1px solid #1e3248; border-radius:7px; color:#c5d5e4; font-size:0.8rem; font-family:inherit; }
+    .modal input:focus, .modal textarea:focus, .modal select:focus { outline:none; border-color:#4a9ede; }
     .modal textarea { resize:vertical; }
-
-    .modal-swatches { display:flex; gap:7px; flex-wrap:wrap; margin-top:8px; }
-    .msw { width:26px; height:26px; border-radius:50%; cursor:pointer; border:3px solid transparent; transition:border-color 0.14s; }
-    .msw.on { border-color:#fff; }
-
     .modal-actions { display:flex; gap:8px; justify-content:flex-end; margin-top:16px; }
-    .mb { padding:9px 18px; border:none; border-radius:7px; font-size:0.82rem; font-weight:700; cursor:pointer; }
-    .mb.cancel { background:#1e3a50; color:#dce8f0; } .mb.cancel:hover { background:#2a4f6a; }
-    .mb.save   { background:#27ae60; color:#fff; }     .mb.save:hover   { background:#219150; }
-    .mb.danger { background:#c62828; color:#fff; }     .mb.danger:hover { background:#a51c1c; }
+    .mb { padding:8px 18px; border:none; border-radius:7px; font-size:0.8rem; font-weight:600; cursor:pointer; font-family:inherit; }
+    .mb.cancel { background:#162535; color:#c5d5e4; } .mb.cancel:hover { background:#1e3a50; }
+    .mb.save   { background:#27ae60; color:#fff; }    .mb.save:hover   { background:#219150; }
+    .mb.danger { background:#c62828; color:#fff; }    .mb.danger:hover { background:#a51c1c; }
 
-    /* ── MAPS MODAL ───────────────────────────── */
-    .maps-modal { width:500px; }
-    .maps-modal h3 { margin-bottom:12px; }
-    .map-item {
-      background:#0b1820; border-radius:8px; padding:10px 12px;
-      margin-bottom:6px; border-left:4px solid #3498db;
-      display:flex; align-items:center; gap:8px;
+    /* ══════════════════════════════════════
+       LOCALIZAÇÃO
+    ══════════════════════════════════════ */
+    .loc-status {
+      position: absolute; bottom: 40px; left: 50%; transform: translateX(-50%);
+      background: rgba(13,27,42,0.97); border: 1px solid #1e3248;
+      border-radius: 22px; padding: 9px 20px;
+      font-size: 0.78rem; font-weight: 500; color: #c5d5e4;
+      z-index: 1000; white-space: nowrap; pointer-events: none;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.55);
+      display: none; max-width: 90vw; text-align: center;
+      transition: border-color 0.3s, background 0.3s;
     }
-    .map-item-info { flex:1; min-width:0; }
-    .map-item-name { font-size:0.85rem; font-weight:700; color:#dce8f0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-    .map-item-meta { font-size:0.68rem; color:#4a7a9a; margin-top:2px; }
-    .map-item-actions { display:flex; gap:4px; flex-shrink:0; }
-    .mi-btn { padding:4px 9px; border:none; border-radius:5px; font-size:0.7rem; font-weight:600; cursor:pointer; }
-    .mi-btn.open { background:#1e3a50; color:#dce8f0; } .mi-btn.open:hover { background:#2a4f6a; }
-    .mi-btn.link { background:#1a2040; color:#7aaabb; } .mi-btn.link:hover { background:#1565c0; color:#fff; }
-    .mi-btn.del  { background:#3a1a1a; color:#e07070; } .mi-btn.del:hover  { background:#c62828; color:#fff; }
-
-    .link-box {
-      background:#0b1820; border:1px solid #1e3a50; border-radius:7px;
-      padding:9px 12px; font-size:0.72rem; color:#7aaabb; word-break:break-all;
-      margin-top:10px; display:none;
+    .loc-status.loc-out { border-color: #27ae6055; }
+    .loc-status.loc-in  { border-color: #e74c3c66; background: rgba(30,8,8,0.97); }
+    .loc-status.loc-searching { border-color: #f39c1255; }
+    .loc-dot-out  { color: #27ae60; font-weight: 700; margin-right: 5px; }
+    .loc-dot-in   { color: #e74c3c; font-weight: 700; margin-right: 5px; }
+    .loc-dot-srch { color: #f39c12; margin-right: 5px; }
+    .loc-area-tag {
+      display: inline-block; margin: 0 3px;
+      padding: 1px 8px; border-radius: 8px;
+      font-size: 0.72rem; font-weight: 700;
     }
-    .link-box.on { display:block; }
-    .link-box strong { color:#27ae60; display:block; margin-bottom:4px; font-size:0.75rem; }
-    .link-url { font-family:monospace; color:#5baee0; font-size:0.7rem; }
 
-    .new-map-row { display:flex; gap:6px; margin-top:12px; padding-top:12px; border-top:1px solid #1e3a50; }
-    .new-map-row input { flex:1; padding:7px 10px; background:#0b1820; border:1px solid #1e3a50; border-radius:6px; color:#dce8f0; font-size:0.8rem; }
-    .new-map-row input:focus { outline:none; border-color:#e94560; }
+    /* Pulsing user dot */
+    .user-location-icon { position: relative; width: 18px; height: 18px; }
+    .user-dot-inner {
+      width: 14px; height: 14px; border-radius: 50%;
+      background: #4a9ede; border: 2px solid #fff;
+      box-shadow: 0 0 6px rgba(74,158,222,0.8);
+      position: absolute; top: 2px; left: 2px;
+    }
+    .user-dot-pulse {
+      position: absolute; top: 0; left: 0;
+      width: 18px; height: 18px; border-radius: 50%;
+      background: rgba(74,158,222,0.3);
+      animation: loc-pulse 2s ease-out infinite;
+    }
+    @keyframes loc-pulse {
+      0%   { transform: scale(0.6); opacity: 1; }
+      100% { transform: scale(2.4); opacity: 0; }
+    }
 
-    /* ── HINT BAR ──────────────────────────────── */
+    /* ══════════════════════════════════════
+       HINT & TOAST
+    ══════════════════════════════════════ */
     #hint {
-      position:fixed; bottom:14px; left:50%; transform:translateX(-50%);
-      background:rgba(15,25,35,0.92); border:1px solid #1e3a50;
-      border-radius:20px; padding:8px 20px; font-size:0.78rem;
-      color:#dce8f0; z-index:9999; pointer-events:none;
-      display:none; text-align:center; box-shadow:0 2px 12px rgba(0,0,0,0.5);
+      position:fixed; bottom:16px; left:50%; transform:translateX(-50%);
+      background:rgba(13,27,42,0.92); border:1px solid #1e3248;
+      border-radius:18px; padding:7px 18px; font-size:0.75rem; color:#c5d5e4;
+      z-index:9000; pointer-events:none; display:none; text-align:center;
+      white-space:nowrap; box-shadow:0 2px 12px rgba(0,0,0,0.5);
     }
     #hint.on { display:block; }
-    #hint b { color:#27ae60; }
-    #hint kbd {
-      background:#1e3a50; border:1px solid #2a4f6a; border-radius:4px;
-      padding:1px 5px; font-size:0.72rem; font-family:monospace;
-    }
+    #hint b { color:#4dd88a; }
+    #hint kbd { background:#1e3248; border:1px solid #2a4460; border-radius:4px; padding:1px 5px; font-size:0.68rem; font-family:monospace; }
 
-    /* ── TOAST ─────────────────────────────────── */
     #toast {
-      position:fixed; bottom:14px; left:50%;
+      position:fixed; bottom:16px; left:50%;
       transform:translateX(-50%) translateY(80px);
-      background:#27ae60; color:#fff; padding:9px 20px;
-      border-radius:20px; font-size:0.8rem; font-weight:700;
-      z-index:20000; transition:transform 0.26s; pointer-events:none;
+      background:#27ae60; color:#fff; padding:8px 20px;
+      border-radius:18px; font-size:0.77rem; font-weight:600;
+      z-index:20000; transition:transform 0.24s; pointer-events:none;
     }
     #toast.on  { transform:translateX(-50%) translateY(0); }
     #toast.err { background:#c62828; }
 
     /* Leaflet overrides */
     .leaflet-draw { display:none !important; }
-    .leaflet-bar a { background:#13222f !important; color:#dce8f0 !important; border-color:#1e3a50 !important; }
-    .leaflet-bar a:hover { background:#1e3a50 !important; }
+    .leaflet-bar a { background:#101e2d !important; color:#7a9ab8 !important; border-color:#1e3248 !important; }
+    .leaflet-bar a:hover { background:#162535 !important; color:#c5d5e4 !important; }
     .leaflet-popup-content-wrapper { border-radius:10px !important; }
-    .leaflet-control-scale-line { background:rgba(15,25,35,0.8) !important; color:#9ab8cc !important; border-color:#1e3a50 !important; }
+    .leaflet-control-scale-line { background:rgba(13,27,42,0.8) !important; color:#7a9ab8 !important; border-color:#1e3248 !important; }
+    .leaflet-control-zoom { box-shadow:0 2px 10px rgba(0,0,0,0.5) !important; }
+
+    /* ══════════════════════════════════════
+       RESPONSIVE — MOBILE
+    ══════════════════════════════════════ */
+    @media (max-width: 640px) {
+      .toolbar { padding: 0 10px; gap: 3px; height: 46px; }
+      .tb-logo { font-size: 0.82rem; }
+      .tb-sep { display: none; }
+.supa-label { display: none; }
+      .map-name-btn { max-width: 130px; font-size: 0.72rem; padding: 4px 8px; }
+      .tb-btn { padding: 5px 9px; font-size: 0.72rem; }
+      .tb-btn.primary span { display: none; }
+
+      /* Bottom sheet panel */
+      .panel {
+        top: auto; left: 0; right: 0; width: 100%; bottom: 0;
+        height: 65dvh;
+        border-right: none; border-top: 1px solid #1a3048;
+        border-radius: 14px 14px 0 0;
+        transform: translateY(110%);
+      }
+      .panel.open { transform: translateY(0); }
+
+      /* Toggle button at bottom-center on mobile */
+      .panel-toggle {
+        top: auto; left: 50%; bottom: 18px;
+        transform: translateX(-50%);
+        width: auto; padding: 8px 18px; border-radius: 20px;
+        font-size: 0.76rem; font-weight: 600; gap: 5px;
+      }
+      .panel-toggle.panel-open { bottom: calc(65dvh + 10px); }
+    }
+
+    @media (min-width: 641px) {
+      /* On desktop, toggle button respects open panel */
+      .panel-toggle { transition: left 0.22s cubic-bezier(0.22,1,0.36,1); }
+      .panel.open ~ .panel-toggle,
+      .panel-toggle.panel-open { left: 284px; }
+    }
   </style>
 </head>
 <body>
 
 <!-- ── READONLY BANNER ── -->
 <div id="readonly-banner">
-  👁 Modo Visualização — este mapa está em somente leitura
-  <a onclick="openEditable()">✏️ Abrir para edição</a>
+  Modo visualização — somente leitura
 </div>
 
-<!-- ── TOOLBAR ── -->
+<!-- ══════════════════════════════════════
+     TOOLBAR
+══════════════════════════════════════ -->
 <div class="toolbar" id="toolbar">
-  <h1>🌊 Mapeando Lacustre</h1>
-  <div class="divider"></div>
 
-  <!-- Ferramentas de desenho -->
-  <div id="draw-tools">
-    <button class="tool-btn poly" id="btn-polygon"   onclick="activate('polygon')">⬠ Polígono</button>
-    <button class="tool-btn rect" id="btn-rectangle" onclick="activate('rectangle')">▭ Retângulo</button>
-    <button class="tool-btn circ" id="btn-circle"    onclick="activate('circle')">◯ Círculo</button>
-    <button class="tool-btn mrk"  id="btn-marker"    onclick="activate('marker')">📌 Marcador</button>
-    <button class="tool-btn finish-btn" id="btn-finish" onclick="finishDraw()" style="display:none">✔ Concluir</button>
-    <button class="tool-btn cancel-btn" id="btn-cancel" onclick="cancelDraw()" style="display:none">✕ Cancelar</button>
+  <!-- Logo -->
+  <div class="tb-logo" style="display:flex;align-items:center;gap:8px">
+    <svg width="20" height="20" viewBox="0 0 20 20" fill="none" style="flex-shrink:0" aria-hidden="true">
+      <circle cx="10" cy="10" r="7.5" stroke="#4a9ede" stroke-width="1.6"/>
+      <circle cx="10" cy="10" r="2.2" fill="#4a9ede"/>
+      <line x1="10" y1="1" x2="10" y2="5.2" stroke="#4a9ede" stroke-width="1.6" stroke-linecap="round"/>
+      <line x1="10" y1="14.8" x2="10" y2="19" stroke="#4a9ede" stroke-width="1.6" stroke-linecap="round"/>
+      <line x1="1" y1="10" x2="5.2" y2="10" stroke="#4a9ede" stroke-width="1.6" stroke-linecap="round"/>
+      <line x1="14.8" y1="10" x2="19" y2="10" stroke="#4a9ede" stroke-width="1.6" stroke-linecap="round"/>
+    </svg>
+    Mapeamento <em>Lacustre</em>
   </div>
 
-  <div class="divider"></div>
+  <div class="tb-sep"></div>
 
-  <!-- Cor -->
-  <div id="color-section" class="color-wrap">
-    <span>Cor:</span>
-    <div class="swatches" id="swatches"></div>
-    <input type="color" class="cpick" id="cpick" value="#e94560" title="Cor personalizada" oninput="setColor(this.value)" />
+  <!-- Map name / selector -->
+  <div style="position:relative;flex-shrink:0" id="map-selector-wrap">
+    <button class="map-name-btn" id="map-name-chip" onclick="toggleMapsDropdown()">
+      <span class="mn-text" id="map-name-label">Mapa sem título</span>
+      <span class="caret">▾</span>
+    </button>
+    <!-- Maps floating dropdown -->
+    <div class="floatdd maps-floatdd" id="maps-dropdown">
+      <div class="mdd-header">
+        <span>Meus Mapas</span>
+      </div>
+      <div id="maps-list"></div>
+      <div class="mdd-link-box" id="link-box">
+        <strong>Link gerado — compartilhe:</strong>
+        <div class="mdd-link-url" id="link-url"></div>
+      </div>
+      <div class="mdd-sep"></div>
+      <div class="mdd-section-label">Novo mapa</div>
+      <div class="mdd-rename">
+        <input id="new-map-name" type="text" placeholder="Nome do novo mapa…"
+               onkeydown="if(event.key==='Enter')createNewMap()" />
+        <button onclick="createNewMap()">Criar</button>
+      </div>
+    </div>
   </div>
 
-  <!-- Espaçador empurra gerenciamento para a direita -->
   <div class="tb-spacer"></div>
 
-  <!-- Gerenciamento de mapas -->
-  <div class="tb-map-group">
-    <div id="map-name-chip" class="map-name-chip" onclick="promptRename()" title="Clique para renomear">
-      🗺 <span id="map-name-label">Mapa sem título</span>
+  <!-- Draw tools -->
+  <div id="draw-tools" style="display:flex;align-items:center;gap:4px;flex-shrink:0">
+    <!-- Criar Área group -->
+    <div style="position:relative;flex-shrink:0" id="area-tool-group">
+      <button class="tb-btn area-toggle" id="btn-create-area" onclick="toggleAreaDropdown()">Criar Área ▾</button>
+      <div class="floatdd" id="area-dropdown">
+        <button class="dd-item" id="btn-polygon"   onclick="activateFromDropdown('polygon')">Polígono</button>
+        <button class="dd-item" id="btn-rectangle" onclick="activateFromDropdown('rectangle')">Retângulo</button>
+        <button class="dd-item" id="btn-circle"    onclick="activateFromDropdown('circle')">Círculo</button>
+        <button class="dd-item" id="btn-offset"    onclick="activateFromDropdown('offset')">Offset</button>
+      </div>
     </div>
-    <button class="tool-btn neutral" onclick="saveCurrentMap()" title="Salvar mapa">💾 Salvar</button>
-    <button class="tool-btn accent"  onclick="openMapsModal()"  title="Gerenciar mapas">📂 Mapas</button>
-    <button class="tool-btn accent"  onclick="generateLink()"   title="Gerar link somente leitura" id="btn-link">🔗 Link</button>
-    <div style="display:flex;align-items:center;gap:4px;margin-left:4px" title="Status Supabase">
-      <div class="supa-dot" id="supa-dot"></div>
-      <span class="supa-label" id="supa-label">nuvem</span>
-    </div>
+    <button class="tb-btn" id="btn-marker" onclick="activate('marker')">Marcador</button>
+    <button class="tb-btn finish" id="btn-finish" onclick="finishDraw()" style="display:none">Concluir</button>
+    <button class="tb-btn cancel-btn" id="btn-cancel" onclick="cancelDraw()" style="display:none">Cancelar</button>
   </div>
+
+  <div class="tb-sep"></div>
+
+  <!-- Actions -->
+  <button class="tb-btn primary" id="btn-save" onclick="saveCurrentMap()">
+    <span>Salvar</span>
+  </button>
+  <button class="tb-btn" id="btn-share" onclick="generateLink()">Compartilhar</button>
+  <button class="tb-btn" id="btn-location" onclick="toggleLocation()" title="Ativar localização">
+    <svg width="14" height="14" viewBox="0 0 14 14" fill="none" style="flex-shrink:0"><circle cx="7" cy="7" r="5.2" stroke="currentColor" stroke-width="1.5"/><circle cx="7" cy="7" r="1.8" fill="currentColor"/><line x1="7" y1="0.5" x2="7" y2="3.2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><line x1="7" y1="10.8" x2="7" y2="13.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><line x1="0.5" y1="7" x2="3.2" y2="7" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><line x1="10.8" y1="7" x2="13.5" y2="7" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+    Localização
+  </button>
+
+  <!-- Cloud status -->
+  <div class="cloud-status" title="Status de sincronização">
+    <div class="supa-dot" id="supa-dot"></div>
+    <span class="supa-label" id="supa-label">nuvem</span>
+  </div>
+
 </div>
 
-<!-- ── MAIN ── -->
+<!-- ══════════════════════════════════════
+     MAIN
+══════════════════════════════════════ -->
 <div class="main">
+
+  <!-- Map -->
   <div id="map">
     <div id="measure-badge"></div>
+    <div class="loc-status" id="loc-status"></div>
   </div>
 
-  <!-- ── SIDEBAR ── -->
-  <div class="sidebar">
-    <div class="sb-head">
-      <h2>📋 Áreas Marcadas</h2>
-      <div class="sb-stats">
-        <div class="sb-stat">Total: <strong id="st-count">0</strong></div>
-      </div>
+  <!-- Panel toggle button (floating over map) -->
+  <button class="panel-toggle" id="panel-toggle-btn" onclick="togglePanel()" title="Áreas mapeadas">
+    ≡
+  </button>
+
+  <!-- Left panel -->
+  <div class="panel" id="panel">
+    <div class="panel-head">
+      <h2>Áreas Mapeadas</h2>
     </div>
-    <div class="sb-search">
-      <input id="filter" type="text" placeholder="Buscar por nome, categoria, lei…" oninput="renderList()" />
-    </div>
-    <div class="sb-filters" id="sb-filters">
+    <div class="panel-stat">Total: <strong id="st-count">0</strong> área(s)</div>
+    <div class="panel-filters" id="sb-filters">
       <button class="fchip all on" onclick="setFilterCat('')">Todos</button>
-      <button class="fchip p" onclick="setFilterCat('Proibição')">🚫 Proibição</button>
-      <button class="fchip r" onclick="setFilterCat('Restrição')">⚠️ Restrição</button>
-      <button class="fchip m" onclick="setFilterCat('Monitoramento')">🔍 Monitoramento</button>
-      <button class="fchip a" onclick="setFilterCat('Autorizada')">✅ Autorizada</button>
-      <button class="fchip o" onclick="setFilterCat('Outra')">📌 Outra</button>
+      <button class="fchip p" onclick="setFilterCat('Proibição')">Proibição</button>
+      <button class="fchip r" onclick="setFilterCat('Restrição')">Restrição</button>
+      <button class="fchip m" onclick="setFilterCat('Monitoramento')">Monitoramento</button>
+      <button class="fchip a" onclick="setFilterCat('Autorizada')">Autorizada</button>
+      <button class="fchip o" onclick="setFilterCat('Outra')">Outra</button>
+    </div>
+    <div class="panel-search">
+      <input id="filter" type="text" placeholder="Buscar por nome ou categoria…" oninput="renderList()" />
     </div>
     <div class="area-list" id="area-list">
-      <div class="empty-state"><div class="empty-icon">✏️</div>Nenhuma área marcada.<br/>Use os botões acima para começar.</div>
+      <div class="empty-state">Nenhuma área mapeada.<br/>Use as ferramentas acima para começar.</div>
     </div>
-    <div class="sb-footer" id="sb-footer-edit">
-      <div class="sb-footer-row">
-        <button class="fb exp" onclick="exportGeoJSON()">⬇ Exportar GeoJSON</button>
-        <button class="fb imp" onclick="document.getElementById('file-in').click()">⬆ Importar</button>
-      </div>
-      <button class="fb clr" onclick="clearAll()" style="width:100%">🗑 Limpar Tudo</button>
+    <div class="panel-footer" id="sb-footer-edit">
+      <button class="panel-footer-btn" onclick="clearAll()">Limpar tudo</button>
     </div>
   </div>
+
 </div>
 
-<!-- ── HINT ── -->
+<!-- Cursor tip -->
+<div id="draw-cursor-tip"></div>
+<!-- Hint bar -->
 <div id="hint"></div>
 
-<!-- ── AREA MODAL ── -->
+<!-- ══════════════════════════════════════
+     AREA MODAL
+══════════════════════════════════════ -->
 <div class="modal-bg" id="modal-bg">
   <div class="modal">
-    <h3 id="modal-title">✏️ Informações da Área</h3>
-
-    <div class="modal-grid">
-      <div class="full">
-        <label>Nome <span class="req">*</span></label>
-        <input id="f-name" type="text" placeholder="Ex: Área de proibição norte" />
-      </div>
-
-      <div>
-        <label>Categoria <span class="req">*</span></label>
-        <select id="f-cat">
-          <option value="">— selecione —</option>
-          <option value="Proibição">🚫 Proibição</option>
-          <option value="Restrição">⚠️ Restrição</option>
-          <option value="Monitoramento">🔍 Monitoramento</option>
-          <option value="Autorizada">✅ Autorizada</option>
-          <option value="Outra">📌 Outra</option>
-        </select>
-      </div>
-
-      <div>
-        <label>Referência Legal</label>
-        <input id="f-law" type="text" placeholder="Ex: Art. 41, inciso II" />
-      </div>
-
-      <div class="full">
-        <label>Observações</label>
-        <textarea id="f-desc" rows="3" placeholder="Detalhes, restrições específicas, condições…"></textarea>
-      </div>
+    <h3 id="modal-title">Informações da Área</h3>
+    <div>
+      <label>Nome <span class="req">*</span></label>
+      <input id="f-name" type="text" placeholder="Ex: Área de proibição norte" />
     </div>
-
-    <label>Cor</label>
-    <div class="modal-swatches" id="modal-swatches"></div>
-
+    <div>
+      <label>Categoria <span class="req">*</span></label>
+      <select id="f-cat">
+        <option value="">— selecione —</option>
+        <option value="Proibição">Proibição</option>
+        <option value="Restrição">Restrição</option>
+        <option value="Monitoramento">Monitoramento</option>
+        <option value="Autorizada">Autorizada</option>
+        <option value="Outra">Outra</option>
+      </select>
+    </div>
+    <div>
+      <label>Observações</label>
+      <textarea id="f-desc" rows="3" placeholder="Detalhes, restrições específicas, condições…"></textarea>
+    </div>
     <div class="modal-actions">
       <button class="mb cancel" onclick="closeModal()">Cancelar</button>
-      <button class="mb save"   onclick="saveModal()">✔ Salvar Área</button>
+      <button class="mb save"   onclick="saveModal()">Salvar Área</button>
     </div>
   </div>
 </div>
 
-<!-- ── MAPS MODAL ── -->
-<div class="modal-bg" id="maps-modal-bg">
-  <div class="modal maps-modal">
-    <h3>📂 Meus Mapas</h3>
-    <div id="maps-list"></div>
-    <div id="link-box" class="link-box">
-      <strong>🔗 Link gerado — copie e compartilhe:</strong>
-      <div class="link-url" id="link-url"></div>
+<!-- ══════════════════════════════════════
+     OFFSET MODAL
+══════════════════════════════════════ -->
+<div class="modal-bg" id="offset-modal-bg">
+  <div class="modal" style="width:320px;max-width:94vw">
+    <h3>Offset — Distância</h3>
+    <p style="font-size:0.76rem;color:#5a8aaa;margin-bottom:14px;line-height:1.6">
+      Defina a distância e depois <strong style="color:#4dd88a">clique no mapa</strong> para escolher o lado.
+    </p>
+    <label>Distância <span class="req">*</span></label>
+    <div style="display:flex;gap:8px;align-items:center;margin-top:4px">
+      <input type="number" id="offset-dist" value="10" min="0.1" step="0.5" style="flex:1" />
+      <span style="font-size:0.78rem;color:#5a8aaa;flex-shrink:0">metros</span>
     </div>
-    <div class="new-map-row">
-      <input id="new-map-name" type="text" placeholder="Nome do novo mapa…" onkeydown="if(event.key==='Enter')createNewMap()" />
-      <button class="mb save" onclick="createNewMap()">+ Novo Mapa</button>
-    </div>
-    <div class="modal-actions">
-      <button class="mb cancel" onclick="closeMapsModal()">Fechar</button>
+    <label style="margin-top:14px;display:flex;align-items:center;gap:8px;cursor:pointer;font-size:0.78rem;color:#c5d5e4;margin-bottom:0">
+      <input type="checkbox" id="offset-keep-ref" checked />
+      Manter linha de referência
+    </label>
+    <div class="modal-actions" style="margin-top:18px">
+      <button class="mb cancel" onclick="closeOffsetModal()">Cancelar</button>
+      <button class="mb save"   onclick="confirmOffsetDist()">Escolher lado no mapa</button>
     </div>
   </div>
 </div>
 
-<input type="file" id="file-in" accept=".geojson,.json" style="display:none" onchange="importGeoJSON(event)" />
 <div id="toast"></div>
+
+<!-- Card 3-dot context menu -->
+<div class="floatdd" id="card-menu" style="min-width:130px;gap:2px">
+  <button class="dd-item" onclick="editFromMenu()">Editar</button>
+  <div style="height:1px;background:#1e3248;margin:2px 0"></div>
+  <button class="dd-item" style="color:#e07070" onclick="deleteFromMenu()">Excluir</button>
+</div>
+
+<!-- Map item 3-dot context menu -->
+<div class="floatdd" id="map-item-menu" style="min-width:160px;gap:2px">
+  <button class="dd-item" onclick="mapMenuRename()">Renomear</button>
+  <button class="dd-item" onclick="mapMenuLink()">Copiar link</button>
+  <div style="height:1px;background:#1e3248;margin:2px 0"></div>
+  <button class="dd-item" style="color:#e07070" onclick="mapMenuDelete()">Excluir mapa</button>
+</div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.draw/1.0.4/leaflet.draw.js"></script>
 <script>
-
 /* ═══════════════════════════════════════════════
-   CORES
+   SEGURANÇA — SANITIZAÇÃO
+   ─────────────────────────────────────────────
+   IMPORTANTE: Para proteger o banco de dados,
+   configure Row Level Security (RLS) no Supabase:
+     1. Habilite RLS na tabela "maps"
+     2. Crie política de leitura pública (SELECT)
+     3. Restrinja INSERT/UPDATE/DELETE apenas a
+        usuários autenticados ou via service key
+        no backend (nunca exponha service key aqui)
 ══════════════════════════════════════════════════ */
-const PALETTE = ['#e94560','#e67e22','#f1c40f','#27ae60','#1abc9c','#3498db','#8e44ad','#fd79a8','#ecf0f1'];
-let activeColor = PALETTE[0];
 
-function buildSwatches() {
-  const w = document.getElementById('swatches'); w.innerHTML = '';
-  PALETTE.forEach(c => {
-    const d = document.createElement('div');
-    d.className = 'sw' + (c === activeColor ? ' on' : '');
-    d.style.background = c;
-    d.onclick = () => { activeColor = c; document.getElementById('cpick').value = c; refreshSwatches('swatches'); refreshSwatches('modal-swatches'); };
-    w.appendChild(d);
-  });
+// Limite de tamanho do payload (~500 KB)
+const MAX_PAYLOAD_BYTES = 500_000;
+
+// Limita tempo entre saves para evitar flood (ms)
+const SAVE_COOLDOWN_MS = 3000;
+let lastSaveTime = 0;
+
+// Remove tags HTML de strings de usuário
+function sanitize(str) {
+  if (typeof str !== 'string') return '';
+  return str
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#x27;')
+    .slice(0, 500); // limite de caracteres por campo
 }
 
-function buildModalSwatches() {
-  const w = document.getElementById('modal-swatches'); w.innerHTML = '';
-  PALETTE.forEach(c => {
-    const d = document.createElement('div');
-    d.className = 'msw' + (c === activeColor ? ' on' : '');
-    d.style.background = c;
-    d.onclick = () => { activeColor = c; document.getElementById('cpick').value = c; refreshSwatches('modal-swatches'); refreshSwatches('swatches'); };
-    w.appendChild(d);
-  });
-}
-
-function refreshSwatches(id) {
-  document.querySelectorAll('#' + id + ' .sw, #' + id + ' .msw').forEach(d => {
-    d.classList.toggle('on', colorMatch(d.style.background, activeColor));
-  });
-}
-
-function setColor(c) { activeColor = c; refreshSwatches('swatches'); refreshSwatches('modal-swatches'); }
-
-function colorMatch(cssColor, hex) {
-  try {
-    const tmp = document.createElement('canvas'); tmp.width = tmp.height = 1;
-    const ctx = tmp.getContext('2d'); ctx.fillStyle = hex; ctx.fillRect(0,0,1,1);
-    const [r,g,b] = ctx.getImageData(0,0,1,1).data;
-    return cssColor === `rgb(${r}, ${g}, ${b})` || cssColor === hex;
-  } catch { return false; }
+// Valida estrutura mínima de um payload antes de salvar
+function validatePayload(payload) {
+  if (!payload || typeof payload !== 'object') return false;
+  if (!Array.isArray(payload.areas)) return false;
+  if (payload.areas.length > 500) return false; // limite de áreas
+  const size = new Blob([JSON.stringify(payload)]).size;
+  if (size > MAX_PAYLOAD_BYTES) return false;
+  return true;
 }
 
 /* ═══════════════════════════════════════════════
@@ -574,7 +776,7 @@ function fmtDist(m) {
 /* ═══════════════════════════════════════════════
    MAPA
 ══════════════════════════════════════════════════ */
-const map = L.map('map', { center:[-15.810,-47.860], zoom:12 });
+const map = L.map('map', { center:[-15.810,-47.860], zoom:12, zoomControl: false });
 
 const baseLayers = {
   'OpenStreetMap': L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution:'© OpenStreetMap', maxZoom:19 }),
@@ -582,13 +784,14 @@ const baseLayers = {
   'Terreno': L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', { maxZoom:17 })
 };
 baseLayers['Satélite (Esri)'].addTo(map);
-L.control.layers(baseLayers).addTo(map);
-L.control.scale({ imperial:false }).addTo(map);
+L.control.layers(baseLayers, {}, { position: 'topright' }).addTo(map);
+L.control.zoom({ position: 'topright' }).addTo(map);
+L.control.scale({ imperial:false, position: 'bottomright' }).addTo(map);
 
 const drawnItems = new L.FeatureGroup().addTo(map);
 
 /* ═══════════════════════════════════════════════
-   DRAW HANDLERS
+   DRAW STATE
 ══════════════════════════════════════════════════ */
 let currentHandler = null;
 let activeTool = null;
@@ -597,45 +800,132 @@ let pendingLayer = null;
 let editingId = null;
 let readOnly = false;
 
-const drawOpts = () => ({ color: activeColor, fillColor: activeColor, fillOpacity: 0.28, weight: 2 });
+// Cor padrão de preview das ferramentas de desenho
+const DRAW_COLOR = '#4a9ede';
 
 const HINTS = {
-  polygon:   'Clique para adicionar pontos · <b>✔ Concluir</b> para fechar o polígono · <kbd>Esc</kbd> cancela',
-  rectangle: '<b>Clique e arraste</b> para desenhar · <b>✔ Concluir</b> para fechar · <kbd>Esc</kbd> cancela',
+  polygon:   'Clique para adicionar pontos · <b>Concluir</b> para fechar o polígono · <kbd>Esc</kbd> cancela',
+  rectangle: '<b>Clique e arraste</b> para desenhar · <b>Concluir</b> para fechar · <kbd>Esc</kbd> cancela',
   circle:    '<b>Clique e arraste</b> para definir o raio · <kbd>Esc</kbd> cancela',
-  marker:    '<b>Clique</b> no mapa para inserir o marcador'
+  marker:    '<b>Clique</b> no mapa para inserir o marcador',
+  offset:    'Trace a linha de referência · <b>Concluir</b> para definir o offset · <kbd>Esc</kbd> cancela'
 };
 
+let _dblClickGuard = null;
+
+function _removeDblClickGuard() {
+  if (_dblClickGuard) {
+    map.getContainer().removeEventListener('dblclick', _dblClickGuard, true);
+    _dblClickGuard = null;
+  }
+}
+
+/* ── Panel toggle ── */
+let panelOpen = false;
+function togglePanel() {
+  panelOpen = !panelOpen;
+  document.getElementById('panel').classList.toggle('open', panelOpen);
+  const btn = document.getElementById('panel-toggle-btn');
+  btn.classList.toggle('panel-open', panelOpen);
+  btn.textContent = panelOpen ? '✕' : '≡';
+}
+
+/* ── Area dropdown ── */
+function toggleAreaDropdown() {
+  const dd  = document.getElementById('area-dropdown');
+  const btn = document.getElementById('btn-create-area');
+  const isOpen = dd.classList.contains('open');
+  if (isOpen) { dd.classList.remove('open'); return; }
+  const rect = btn.getBoundingClientRect();
+  dd.style.top  = (rect.bottom + 6) + 'px';
+  dd.style.left = rect.left + 'px';
+  dd.classList.add('open');
+}
+
+function activateFromDropdown(tool) {
+  document.getElementById('area-dropdown').classList.remove('open');
+  activate(tool);
+}
+
+/* ── Maps dropdown ── */
+function toggleMapsDropdown() {
+  const dd  = document.getElementById('maps-dropdown');
+  const btn = document.getElementById('map-name-chip');
+  const isOpen = dd.classList.contains('open');
+  if (isOpen) { closeMapsModal(); return; }
+  const rect = btn.getBoundingClientRect();
+  dd.style.top  = (rect.bottom + 6) + 'px';
+  dd.style.left = rect.left + 'px';
+  btn.classList.add('open');
+  dd.classList.add('open');
+  // Load maps
+  const el = document.getElementById('maps-list');
+  el.innerHTML = '<div style="color:#3d6080;font-size:0.76rem;padding:6px 10px">Carregando…</div>';
+  document.getElementById('link-box').classList.remove('on');
+  loadMapsIntoDropdown();
+}
+
+async function loadMapsIntoDropdown() {
+  const supaMaps = await supaFetchMaps();
+  if (supaMaps.length) { setSavedMapsLocal(supaMaps); renderMapsModal(supaMaps); }
+  else renderMapsModal();
+}
+
+function closeMapsModal() {
+  document.getElementById('maps-dropdown').classList.remove('open');
+  document.getElementById('map-name-chip').classList.remove('open');
+}
+
+/* ── Activate draw tool ── */
 function activate(tool) {
   if (readOnly) return;
   if (currentHandler) { currentHandler.disable(); currentHandler = null; }
+  _removeDblClickGuard();
+  closeMapsModal();
+
+  const areaTools = ['polygon','rectangle','circle','offset'];
+  const isAreaTool = areaTools.includes(tool);
+
   if (activeTool === tool) { activeTool = null; resetBtns(); hideHint(); hideMeasure(); return; }
 
   activeTool = tool;
   resetBtns();
-  document.getElementById('btn-' + tool).classList.add('on');
+
+  if (isAreaTool) {
+    document.getElementById('btn-create-area').classList.add('on');
+    const ddItem = document.getElementById('btn-' + tool);
+    if (ddItem) ddItem.classList.add('on');
+  } else {
+    const btn = document.getElementById('btn-' + tool);
+    if (btn) btn.classList.add('on');
+  }
+
   document.getElementById('btn-cancel').style.display = 'flex';
-  if (tool === 'polygon' || tool === 'rectangle') {
+  if (tool === 'polygon' || tool === 'rectangle' || tool === 'offset') {
     const fb = document.getElementById('btn-finish');
-    fb.style.display = 'flex';
-    fb.disabled = true;
-    fb.style.opacity = '0.4';
+    fb.style.display = 'flex'; fb.disabled = true; fb.style.opacity = '0.4';
   }
   showHint(HINTS[tool]);
 
-  const opts = drawOpts();
+  const shapeOpts = { color: DRAW_COLOR, fillColor: DRAW_COLOR, fillOpacity: 0.28, weight: 2 };
   const handlers = {
-    polygon:   new L.Draw.Polygon(map,   { shapeOptions: opts }),
-    rectangle: new L.Draw.Rectangle(map, { shapeOptions: opts }),
-    circle:    new L.Draw.Circle(map,    { shapeOptions: opts }),
-    marker:    new L.Draw.Marker(map)
+    polygon:   new L.Draw.Polygon(map,   { shapeOptions: shapeOpts }),
+    rectangle: new L.Draw.Rectangle(map, { shapeOptions: shapeOpts }),
+    circle:    new L.Draw.Circle(map,    { shapeOptions: shapeOpts }),
+    marker:    new L.Draw.Marker(map),
+    offset:    new L.Draw.Polyline(map,  { shapeOptions: { color: DRAW_COLOR, weight: 2, dashArray: '8 5', opacity: 0.85 } })
   };
-
   currentHandler = handlers[tool];
   currentHandler.enable();
+
+  if (tool === 'polygon' || tool === 'rectangle' || tool === 'offset') {
+    _dblClickGuard = function(e) { e.stopPropagation(); e.preventDefault(); };
+    map.getContainer().addEventListener('dblclick', _dblClickGuard, true);
+  }
 }
 
 function cancelDraw() {
+  _removeDblClickGuard();
   if (currentHandler) { currentHandler.disable(); currentHandler = null; }
   activeTool = null; resetBtns(); hideHint(); hideMeasure();
 }
@@ -645,102 +935,246 @@ function finishDraw() {
 }
 
 function resetBtns() {
-  document.querySelectorAll('.tool-btn').forEach(b => b.classList.remove('on'));
+  document.querySelectorAll('.tb-btn, .dd-item').forEach(b => b.classList.remove('on'));
   document.getElementById('btn-cancel').style.display = 'none';
   document.getElementById('btn-finish').style.display = 'none';
 }
 
-document.addEventListener('keydown', e => { if (e.key === 'Escape') cancelDraw(); });
+/* Close all dropdowns on outside click */
+document.addEventListener('click', function(e) {
+  if (!e.target.closest('#area-tool-group'))
+    document.getElementById('area-dropdown').classList.remove('open');
+  if (!e.target.closest('#map-selector-wrap'))
+    closeMapsModal();
+  if (!e.target.closest('#card-menu') && !e.target.classList.contains('ac-menu-btn'))
+    closeCardMenu();
+  if (!e.target.closest('#map-item-menu') && !e.target.classList.contains('ac-menu-btn'))
+    closeMapMenu();
+});
 
-/* ── Live measurement while drawing ── */
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  if (offsetSideClick) {
+    _stopOffsetSidePicking();
+    if (offsetPreviewRefLine) { map.removeLayer(offsetPreviewRefLine); offsetPreviewRefLine = null; }
+    offsetRefLatlngs = null;
+  } else if (document.getElementById('maps-dropdown').classList.contains('open')) {
+    closeMapsModal();
+  } else {
+    cancelDraw();
+  }
+});
+
+/* ── Live measurement ── */
 const badge = document.getElementById('measure-badge');
 let livePoints = [];
 
 map.on('draw:drawvertex', function(e) {
-  const lls = e.layers.getLayers()[0]?.getLatLngs();
-  if (!lls) return;
-  const pts = (lls[0] || lls).filter(p => p.lat !== undefined);
-  livePoints = pts;
-
+  const markers = e.layers.getLayers();
+  livePoints = markers.map(m => m.getLatLng());
   const fb = document.getElementById('btn-finish');
   if (fb.style.display !== 'none') {
-    const minPts = activeTool === 'rectangle' ? 2 : 3;
-    const ready  = pts.length >= minPts;
+    const minPts = (activeTool === 'rectangle' || activeTool === 'offset') ? 2 : 3;
+    const ready  = livePoints.length >= minPts;
     fb.disabled = !ready;
     fb.style.opacity = ready ? '1' : '0.4';
   }
-
-  if (pts.length >= 2) {
-    const area  = pts.length >= 3 ? fmtArea(polyArea(pts)) : '—';
-    const perim = fmtDist(polyPerim(pts));
-    const p1 = pts[pts.length - 2], p2 = pts[pts.length - 1];
-    const lastSeg = fmtDist(haversine(p1.lat, p1.lng, p2.lat, p2.lng));
-    showMeasure(
-      `📐 Área: <strong>${area}</strong> &nbsp;·&nbsp; Perímetro: <strong>${perim}</strong>` +
-      ` &nbsp;·&nbsp; ↔ <span class="seg-accent"><strong>${lastSeg}</strong></span>` +
-      ` &nbsp;·&nbsp; ${pts.length} pts`
-    );
-  }
 });
 
-map.on('draw:mousemove', function(e) {
+const cursorTip = document.getElementById('draw-cursor-tip');
+
+function showCursorTip(e, html) {
+  cursorTip.innerHTML = html;
+  cursorTip.style.display = 'block';
+  cursorTip.style.left = (e.originalEvent.clientX + 16) + 'px';
+  cursorTip.style.top  = (e.originalEvent.clientY - 36) + 'px';
+}
+function hideCursorTip() { cursorTip.style.display = 'none'; }
+
+map.on('mousemove', function(e) {
+  if (!activeTool) return;
   if (activeTool === 'circle') {
-    const el = document.querySelector('.leaflet-draw-tooltip-single');
+    const el = document.querySelector('.leaflet-draw-tooltip');
     if (el) {
-      const m = el.textContent.match(/([\d.]+)\s*(m|km)/i);
+      const txt = el.innerText || '';
+      const m = txt.match(/([\d.,]+)\s*(m|km)/i);
       if (m) {
-        const dist = m[2]==='km' ? +m[1]*1000 : +m[1];
-        showMeasure(`◯ Raio: <strong>${fmtDist(dist)}</strong> &nbsp;·&nbsp; Área: <strong>${fmtArea(Math.PI*dist*dist)}</strong>`);
+        const dist = m[2].toLowerCase() === 'km'
+          ? parseFloat(m[1].replace(',', '.')) * 1000
+          : parseFloat(m[1].replace(',', '.'));
+        if (dist > 0) showMeasure(`Raio: <strong>${fmtDist(dist)}</strong> &nbsp;·&nbsp; Área: <strong>${fmtArea(Math.PI*dist*dist)}</strong>`);
       }
     }
-  } else if ((activeTool === 'polygon' || activeTool === 'rectangle') && livePoints.length >= 1) {
+  } else if ((activeTool === 'polygon' || activeTool === 'rectangle' || activeTool === 'offset') && livePoints.length >= 1) {
     const last = livePoints[livePoints.length - 1];
-    const cur  = e.latlng;
-    const segDist = haversine(last.lat, last.lng, cur.lat, cur.lng);
-    const pts = livePoints;
-    const tentative = [...pts, cur];
-    const area = tentative.length >= 3 ? fmtArea(polyArea(tentative)) : '—';
-    let perimApprox = pts.length >= 2 ? polyPerim(pts) : 0;
-    if (pts.length >= 2) perimApprox += segDist + haversine(cur.lat, cur.lng, pts[0].lat, pts[0].lng);
-    const perimStr = pts.length >= 2 ? fmtDist(perimApprox) : fmtDist(segDist);
-    showMeasure(
-      `📐 Área: <strong>${area}</strong> &nbsp;·&nbsp; Perímetro: <strong>${perimStr}</strong>` +
-      ` &nbsp;·&nbsp; ↔ <span class="seg-accent"><strong>${fmtDist(segDist)}</strong></span>` +
-      ` &nbsp;·&nbsp; ${pts.length} pts`
-    );
+    const segDist = haversine(last.lat, last.lng, e.latlng.lat, e.latlng.lng);
+    const prefix = activeTool === 'offset' ? 'Offset seg:' : 'Segmento:';
+    showCursorTip(e, `${prefix} <strong>${fmtDist(segDist)}</strong>`);
   }
 });
 
 map.on('draw:created', function(e) {
+  const tool = activeTool;
   pendingLayer = e.layer;
   cancelDraw();
-  openModal(null);
+  if (tool === 'offset') openOffsetModal();
+  else openModal(null);
 });
 
 function showMeasure(html) { badge.innerHTML = html; badge.style.display = 'block'; }
-function hideMeasure()     { badge.style.display = 'none'; livePoints = []; }
+function hideMeasure()     { badge.style.display = 'none'; livePoints = []; hideCursorTip(); }
 
 /* ═══════════════════════════════════════════════
-   MODAL
+   OFFSET TOOL
+══════════════════════════════════════════════════ */
+function polyLineLength(latlngs) {
+  let len = 0;
+  for (let i = 0; i < latlngs.length - 1; i++)
+    len += haversine(latlngs[i].lat, latlngs[i].lng, latlngs[i+1].lat, latlngs[i+1].lng);
+  return len;
+}
+
+let offsetRefLatlngs     = null;
+let offsetPreviewRefLine = null;
+let offsetPreviewPoly    = null;
+let offsetSideClick      = null;
+let offsetSideMove       = null;
+let offsetKeepRef        = true;
+let offsetDist           = 10;
+
+function computePerpendicularOffset(latlngs, distMeters) {
+  const lat0 = latlngs[0].lat * Math.PI / 180;
+  const lng0 = latlngs[0].lng * Math.PI / 180;
+  const cos0 = Math.cos(lat0);
+  const pts = latlngs.map(ll => ({
+    x: R * cos0 * (ll.lng * Math.PI / 180 - lng0),
+    y: R * (ll.lat * Math.PI / 180 - lat0)
+  }));
+  const segs = pts.slice(0, -1).map((p, i) => {
+    const dx = pts[i+1].x - p.x, dy = pts[i+1].y - p.y;
+    const len = Math.sqrt(dx*dx + dy*dy) || 1;
+    return { nx: dy/len, ny: -dx/len };
+  });
+  const normals = pts.map((_, i) => {
+    if (i === 0)             return segs[0];
+    if (i === pts.length-1) return segs[segs.length-1];
+    let nx = segs[i-1].nx + segs[i].nx;
+    let ny = segs[i-1].ny + segs[i].ny;
+    const len = Math.sqrt(nx*nx + ny*ny) || 1;
+    return { nx: nx/len, ny: ny/len };
+  });
+  const offsetPts = sign => pts.map((p, i) => {
+    const ox = p.x + sign * distMeters * normals[i].nx;
+    const oy = p.y + sign * distMeters * normals[i].ny;
+    return [(lat0 + oy/R) * 180/Math.PI, (lng0 + ox/(R*cos0)) * 180/Math.PI];
+  });
+  return { right: offsetPts(+1), left: offsetPts(-1) };
+}
+
+function getOffsetSideSign(latlngs, clickLl) {
+  const lat0 = latlngs[0].lat * Math.PI / 180;
+  const lng0 = latlngs[0].lng * Math.PI / 180;
+  const cos0 = Math.cos(lat0);
+  const toXY = ll => ({
+    x: R * cos0 * (ll.lng * Math.PI / 180 - lng0),
+    y: R * (ll.lat * Math.PI / 180 - lat0)
+  });
+  const pts = latlngs.map(toXY);
+  const p   = toXY(clickLl);
+  let sum = 0;
+  for (let i = 0; i < pts.length-1; i++) {
+    const A = pts[i], B = pts[i+1];
+    sum += (B.x-A.x)*(p.y-A.y) - (B.y-A.y)*(p.x-A.x);
+  }
+  return sum > 0 ? -1 : +1;
+}
+
+function buildStripRing(latlngs, offsetPts) {
+  return [...latlngs.map(ll => [ll.lat, ll.lng]), ...offsetPts.slice().reverse()];
+}
+
+function _stopOffsetSidePicking() {
+  if (offsetSideMove)  { map.off('mousemove', offsetSideMove);  offsetSideMove = null; }
+  if (offsetSideClick) { map.off('click',     offsetSideClick); offsetSideClick = null; }
+  if (offsetPreviewPoly) { map.removeLayer(offsetPreviewPoly); offsetPreviewPoly = null; }
+  map.getContainer().classList.remove('map-picking-side');
+  hideHint();
+}
+
+function openOffsetModal() {
+  if (!pendingLayer) return;
+  const raw = pendingLayer.getLatLngs();
+  offsetRefLatlngs = Array.isArray(raw[0]) ? raw[0] : raw;
+  pendingLayer = null;
+  offsetPreviewRefLine = L.polyline(offsetRefLatlngs, {
+    color: DRAW_COLOR, weight: 2, dashArray: '8 5', opacity: 0.75
+  }).addTo(map);
+  document.getElementById('offset-modal-bg').classList.add('open');
+  setTimeout(() => document.getElementById('offset-dist').focus(), 120);
+}
+
+function closeOffsetModal() {
+  document.getElementById('offset-modal-bg').classList.remove('open');
+  _stopOffsetSidePicking();
+  if (offsetPreviewRefLine) { map.removeLayer(offsetPreviewRefLine); offsetPreviewRefLine = null; }
+  offsetRefLatlngs = null;
+  pendingLayer = null;
+}
+
+function confirmOffsetDist() {
+  const distInput = document.getElementById('offset-dist');
+  const dist = parseFloat(distInput.value);
+  if (!dist || dist <= 0) { distInput.style.borderColor='#e94560'; distInput.focus(); return; }
+  distInput.style.borderColor = '';
+  offsetDist    = dist;
+  offsetKeepRef = document.getElementById('offset-keep-ref').checked;
+  document.getElementById('offset-modal-bg').classList.remove('open');
+  if (!offsetRefLatlngs || offsetRefLatlngs.length < 2) { closeOffsetModal(); return; }
+  const color   = DRAW_COLOR;
+  const offsets = computePerpendicularOffset(offsetRefLatlngs, dist);
+  showHint('Clique no mapa para escolher o lado do polígono · <kbd>Esc</kbd> cancela');
+  map.getContainer().classList.add('map-picking-side');
+  offsetSideMove = function(e) {
+    const sign = getOffsetSideSign(offsetRefLatlngs, e.latlng);
+    const pts  = sign > 0 ? offsets.right : offsets.left;
+    const ring = buildStripRing(offsetRefLatlngs, pts);
+    if (offsetPreviewPoly) offsetPreviewPoly.setLatLngs([ring]);
+    else offsetPreviewPoly = L.polygon([ring], { color, fillColor: color, fillOpacity: 0.18, weight: 2, dashArray: '5 4' }).addTo(map);
+  };
+  map.on('mousemove', offsetSideMove);
+  offsetSideClick = function(e) {
+    const sign = getOffsetSideSign(offsetRefLatlngs, e.latlng);
+    const pts  = sign > 0 ? offsets.right : offsets.left;
+    const ring = buildStripRing(offsetRefLatlngs, pts);
+    _stopOffsetSidePicking();
+    if (offsetPreviewRefLine) { map.removeLayer(offsetPreviewRefLine); offsetPreviewRefLine = null; }
+    if (offsetKeepRef) {
+      const refLayer = L.polyline(offsetRefLatlngs, { color, weight: 1.5, dashArray: '8 5', opacity: 0.6 });
+      drawnItems.addLayer(refLayer);
+    }
+    pendingLayer = L.polygon([ring], { color, fillColor: color, fillOpacity: 0.28, weight: 2 });
+    offsetRefLatlngs = null;
+    openModal(null);
+  };
+  map.on('click', offsetSideClick);
+}
+
+/* ═══════════════════════════════════════════════
+   MODAL (ÁREA)
 ══════════════════════════════════════════════════ */
 function openModal(id) {
   if (readOnly) return;
   editingId = id;
-  document.getElementById('modal-title').textContent = id !== null ? '✏️ Editar Área' : '✏️ Informações da Área';
-
+  document.getElementById('modal-title').textContent = id !== null ? 'Editar Área' : 'Informações da Área';
   if (id !== null) {
     const a = areas.find(a => a.id === id);
-    document.getElementById('f-name').value = a.name;
-    document.getElementById('f-cat').value  = a.cat;
-    document.getElementById('f-law').value  = a.law || '';
-    document.getElementById('f-desc').value = a.desc || '';
-    activeColor = a.color;
+    document.getElementById('f-name').value  = a.name;
+    document.getElementById('f-cat').value   = a.cat;
+    document.getElementById('f-desc').value  = a.desc || '';
   } else {
-    ['f-name','f-law','f-desc'].forEach(fid => document.getElementById(fid).value = '');
+    ['f-name','f-desc'].forEach(fid => document.getElementById(fid).value = '');
     document.getElementById('f-cat').value = '';
   }
-
-  buildModalSwatches();
   document.getElementById('modal-bg').classList.add('open');
   setTimeout(() => document.getElementById('f-name').focus(), 120);
 }
@@ -758,14 +1192,8 @@ function saveModal() {
   if (!cat)  { document.getElementById('f-cat').style.borderColor='#e94560'; document.getElementById('f-cat').focus(); return; }
   document.getElementById('f-name').style.borderColor = '';
   document.getElementById('f-cat').style.borderColor  = '';
-
-  const data = {
-    name, cat,
-    law:  document.getElementById('f-law').value.trim(),
-    desc: document.getElementById('f-desc').value.trim(),
-    color: activeColor
-  };
-
+  const catColor = (CAT_COLORS[cat] || CAT_COLORS[''])[0];
+  const data = { name: sanitize(name), cat, desc: sanitize(document.getElementById('f-desc').value.trim()), color: catColor };
   if (editingId !== null) {
     const a = areas.find(a => a.id === editingId);
     Object.assign(a, data);
@@ -778,17 +1206,10 @@ function saveModal() {
     applyStyle(a);
     pendingLayer = null;
   }
-
-  closeModal(); renderList(); toast('✔ Área salva!');
+  closeModal(); renderList(); toast('Área salva!');
 }
 
-function applyStyle(a) {
-  if (a.layer.setStyle) a.layer.setStyle({ color: a.color, fillColor: a.color, fillOpacity: 0.28, weight: 2 });
-  if (!a.area && a.layer) { const m = calcLayer(a.layer); a.area = m.area; a.perim = m.perim; a.type = m.type; }
-  a.layer.bindPopup(makePopup(a), { maxWidth: 280 });
-}
-
-/* ── Popup HTML ── */
+/* ── Category auto-color ── */
 const CAT_COLORS = {
   'Proibição':    ['#e74c3c','#2d0808'],
   'Restrição':    ['#e67e22','#2d1808'],
@@ -798,21 +1219,38 @@ const CAT_COLORS = {
   '':             ['#7f8c8d','#1a1a1a']
 };
 
+function applyStyle(a) {
+  const c = (CAT_COLORS[a.cat] || CAT_COLORS[''])[0];
+  a.color = c;
+  if (a.layer.setStyle) a.layer.setStyle({ color: c, fillColor: c, fillOpacity: 0.28, weight: 2 });
+  if (a.type !== 'Linha' && !a.area && a.layer) { const m = calcLayer(a.layer); a.area = m.area; a.perim = m.perim; a.type = m.type; }
+  a.layer.bindPopup(makePopup(a), { maxWidth: 280 });
+  a.layer.off('click').on('click', function() { a.layer.openPopup(); highlightCard(a.id); });
+}
+
+function highlightCard(id) {
+  document.querySelectorAll('.area-card').forEach(c => c.classList.remove('selected'));
+  const card = document.getElementById('card-' + id);
+  if (card) {
+    card.classList.add('selected');
+    card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    if (!panelOpen) togglePanel();
+  }
+}
+
 function makePopup(a) {
   const [fg, bg] = CAT_COLORS[a.cat] || CAT_COLORS[''];
   return `
-    <div style="font-family:'Segoe UI',sans-serif;min-width:190px">
-      <span style="background:${bg};color:${fg};border:1px solid ${fg}55;border-radius:4px;padding:2px 8px;font-size:0.68rem;font-weight:700">${a.cat||'Sem categoria'}</span>
-      <div style="font-size:1rem;font-weight:700;color:#1a1a1a;margin:6px 0 2px">${a.name}</div>
-      ${a.law  ? `<div style="font-size:0.72rem;color:#555;margin-bottom:4px">📋 ${a.law}</div>` : ''}
-      ${a.desc ? `<div style="font-size:0.76rem;color:#444;line-height:1.5;border-top:1px solid #eee;padding-top:6px">${a.desc}</div>` : ''}
+    <div style="font-family:'Inter','Segoe UI',sans-serif;min-width:180px">
+      <span style="background:${bg};color:${fg};border:1px solid ${fg}55;border-radius:4px;padding:2px 8px;font-size:0.66rem;font-weight:700">${a.cat||'Sem categoria'}</span>
+      <div style="font-size:0.95rem;font-weight:700;color:#1a1a1a;margin:6px 0 2px">${a.name}</div>
+      ${a.desc ? `<div style="font-size:0.74rem;color:#444;line-height:1.5;border-top:1px solid #eee;padding-top:6px;margin-top:4px">${a.desc}</div>` : ''}
     </div>`;
 }
 
 /* ═══════════════════════════════════════════════
-   SIDEBAR
+   SIDEBAR / LIST
 ══════════════════════════════════════════════════ */
-const CAT_ICON = { 'Proibição':'🚫','Restrição':'⚠️','Monitoramento':'🔍','Autorizada':'✅','Outra':'📌',''  :'📌' };
 const CAT_CHIP = { 'Proibição':'p','Restrição':'r','Monitoramento':'m','Autorizada':'a','Outra':'o' };
 let filterCat = '';
 
@@ -828,38 +1266,26 @@ function renderList() {
   const el = document.getElementById('area-list');
   const q  = (document.getElementById('filter').value || '').toLowerCase();
   const vis = areas.filter(a => {
-    const matchText =
-      a.name.toLowerCase().includes(q) ||
-      (a.cat||'').toLowerCase().includes(q) ||
-      (a.law||'').toLowerCase().includes(q) ||
-      (a.desc||'').toLowerCase().includes(q);
+    const matchText = a.name.toLowerCase().includes(q) || (a.cat||'').toLowerCase().includes(q) || (a.desc||'').toLowerCase().includes(q);
     return matchText && (!filterCat || a.cat === filterCat);
   });
-
   document.getElementById('st-count').textContent = areas.length;
-
   if (!vis.length) {
-    el.innerHTML = `<div class="empty-state"><div class="empty-icon">${areas.length ? '🔍' : '✏️'}</div>${areas.length ? 'Nenhum resultado.' : 'Nenhuma área marcada.<br/>Use os botões acima para começar.'}</div>`;
+    el.innerHTML = `<div class="empty-state">${areas.length ? 'Nenhum resultado para a busca.' : 'Nenhuma área mapeada.<br/>Use as ferramentas acima para começar.'}</div>`;
     return;
   }
-
   el.innerHTML = vis.map(a => {
     const [fg] = CAT_COLORS[a.cat] || CAT_COLORS[''];
     return `
-    <div class="area-card" id="card-${a.id}" style="border-left-color:${a.color}">
+    <div class="area-card" id="card-${a.id}" onclick="zoomTo(${a.id})">
       <div class="ac-header">
-        <div class="ac-name">${CAT_ICON[a.cat]||'📌'} ${a.name}</div>
-        <span class="ac-cat" style="background:${fg}22;color:${fg};border:1px solid ${fg}44">${a.cat||'—'}</span>
+        <div class="ac-name">${a.name}</div>
+        <div style="display:flex;align-items:center;gap:4px;flex-shrink:0">
+          <span class="ac-cat" style="background:${fg}18;color:${fg};border:1px solid ${fg}44">${a.cat||'—'}</span>
+          ${!readOnly ? `<button class="ac-menu-btn" onclick="openCardMenu(${a.id},this,event)" title="Opções">···</button>` : ''}
+        </div>
       </div>
-      <div class="ac-meta">
-        ${a.law  ? `<span class="highlight">📋 ${a.law}</span>` : ''}
-      </div>
-      ${a.desc ? `<div class="ac-desc">${a.desc.slice(0,100)}${a.desc.length>100?'…':''}</div>` : ''}
-      <div class="ac-actions">
-        <button class="ac-btn zoom" onclick="zoomTo(${a.id})">🔍 Ver</button>
-        ${!readOnly ? `<button class="ac-btn edit" onclick="openModal(${a.id})">✏️ Editar</button>` : ''}
-        ${!readOnly ? `<button class="ac-btn del"  onclick="removeArea(${a.id})">🗑 Excluir</button>` : ''}
-      </div>
+      ${a.desc ? `<div class="ac-desc">${a.desc.slice(0,80)}${a.desc.length>80?'…':''}</div>` : ''}
     </div>`;
   }).join('');
 }
@@ -870,9 +1296,86 @@ function zoomTo(id) {
   if (a.layer.getBounds) map.fitBounds(a.layer.getBounds(), { padding:[50,50], maxZoom:17 });
   else if (a.layer.getLatLng) map.setView(a.layer.getLatLng(), 16);
   a.layer.openPopup();
-  document.querySelectorAll('.area-card').forEach(c => c.classList.remove('selected'));
-  const card = document.getElementById('card-' + id);
-  if (card) { card.classList.add('selected'); card.scrollIntoView({ behavior:'smooth', block:'nearest' }); }
+  highlightCard(id);
+}
+
+/* ── Card 3-dot menu ── */
+let _cardMenuId = null;
+
+function openCardMenu(id, btn, event) {
+  event.stopPropagation();
+  const menu = document.getElementById('card-menu');
+  if (menu.classList.contains('open') && _cardMenuId === id) {
+    menu.classList.remove('open'); _cardMenuId = null; return;
+  }
+  _cardMenuId = id;
+  const rect = btn.getBoundingClientRect();
+  menu.style.top  = (rect.bottom + 4) + 'px';
+  menu.style.left = Math.max(4, rect.right - 134) + 'px';
+  menu.classList.add('open');
+}
+
+function closeCardMenu() {
+  document.getElementById('card-menu').classList.remove('open');
+  _cardMenuId = null;
+}
+
+function editFromMenu() {
+  const id = _cardMenuId; closeCardMenu();
+  if (id !== null) openModal(id);
+}
+
+function deleteFromMenu() {
+  const id = _cardMenuId; closeCardMenu();
+  if (id !== null) removeArea(id);
+}
+
+/* ── Map item 3-dot menu ── */
+let _mapMenuId = null;
+
+function openMapMenu(id, btn, event) {
+  event.stopPropagation();
+  const menu = document.getElementById('map-item-menu');
+  if (menu.classList.contains('open') && _mapMenuId === id) {
+    menu.classList.remove('open'); _mapMenuId = null; return;
+  }
+  _mapMenuId = id;
+  const rect = btn.getBoundingClientRect();
+  menu.style.top  = (rect.bottom + 4) + 'px';
+  menu.style.left = Math.max(4, rect.right - 164) + 'px';
+  menu.classList.add('open');
+}
+
+function closeMapMenu() {
+  document.getElementById('map-item-menu').classList.remove('open');
+  _mapMenuId = null;
+}
+
+function mapMenuLink() {
+  const id = _mapMenuId; closeMapMenu();
+  if (id) generateLinkForMap(id);
+}
+
+function mapMenuDelete() {
+  const id = _mapMenuId; closeMapMenu();
+  if (id) deleteMap(id);
+}
+
+function mapMenuRename() {
+  const id = _mapMenuId; closeMapMenu();
+  if (!id) return;
+  const maps = getSavedMaps();
+  const entry = maps.find(m => m.id === id);
+  const current = entry ? entry.name : (id === currentMapId ? currentMapName : '');
+  const n = prompt('Novo nome:', current);
+  if (!n || !n.trim()) return;
+  const newName = sanitize(n.trim());
+  if (id === currentMapId) { currentMapName = newName; updateMapNameLabel(); }
+  const i = maps.findIndex(m => m.id === id);
+  if (i !== -1) { maps[i].name = newName; setSavedMapsLocal(maps); }
+  if (supa) supa.from('maps').update({ name: newName }).eq('id', id).then(()=>{});
+  toast('Mapa renomeado.');
+  loadMapsIntoDropdown();
 }
 
 function removeArea(id) {
@@ -892,7 +1395,7 @@ function clearAll() {
 }
 
 /* ═══════════════════════════════════════════════
-   SERIALIZAÇÃO (salvar / carregar / link)
+   SERIALIZAÇÃO
 ══════════════════════════════════════════════════ */
 function areasToPayload(mapName) {
   return {
@@ -900,10 +1403,8 @@ function areasToPayload(mapName) {
     date: new Date().toISOString(),
     areas: areas.map(a => {
       const gj = a.layer.toGeoJSON();
-      gj.properties = {
-        name: a.name, cat: a.cat, law: a.law, desc: a.desc, color: a.color, type: a.type,
-        _radius: (a.layer instanceof L.Circle) ? a.layer.getRadius() : null
-      };
+      gj.properties = { name: a.name, cat: a.cat, desc: a.desc, color: a.color, type: a.type,
+        _radius: (a.layer instanceof L.Circle) ? a.layer.getRadius() : null };
       return gj;
     })
   };
@@ -913,12 +1414,11 @@ function payloadToAreas(data, skipFit) {
   areas.forEach(a => drawnItems.removeLayer(a.layer));
   areas = [];
   drawnItems.clearLayers();
-
   let count = 0;
   (data.areas || []).forEach(f => {
     const props = f.properties || {};
+    const catColor = (CAT_COLORS[props.cat] || CAT_COLORS[''])[0];
     let layer;
-
     if (props._radius) {
       const [lng, lat] = f.geometry.coordinates;
       layer = L.circle([lat, lng], { radius: props._radius });
@@ -926,35 +1426,30 @@ function payloadToAreas(data, skipFit) {
       const [lng, lat] = f.geometry.coordinates;
       layer = L.marker([lat, lng]);
     } else {
-      const lyr = L.geoJSON(f, {
-        style: () => ({ color: props.color||'#e94560', fillColor: props.color||'#e94560', fillOpacity:0.28, weight:2 })
-      });
+      const lyr = L.geoJSON(f, { style: () => ({ color: catColor, fillColor: catColor, fillOpacity:0.28, weight:2 }) });
       layer = lyr.getLayers()[0];
     }
-
     if (!layer) return;
-    const m = calcLayer(layer);
-    const a = { id: Date.now() + count++, layer, name: props.name||('Área '+(count)), cat: props.cat||'', law: props.law||'', desc: props.desc||'', color: props.color||PALETTE[0], ...m };
+    const isLine = (f.geometry.type === 'LineString') || (props.type === 'Linha');
+    const m = isLine
+      ? { area: 0, perim: polyLineLength(layer.getLatLngs ? layer.getLatLngs() : []), type: 'Linha' }
+      : calcLayer(layer);
+    const a = { id: Date.now() + count++, layer, name: props.name||('Área '+(count)), cat: props.cat||'', desc: props.desc||'', color: catColor, ...m };
     areas.push(a);
     drawnItems.addLayer(layer);
     applyStyle(a);
   });
-
   renderList();
   if (!skipFit && areas.length) {
     try { map.fitBounds(drawnItems.getBounds(), { padding:[30,30] }); } catch(_) {}
   }
 }
 
-function encodePayload(obj) {
-  return btoa(unescape(encodeURIComponent(JSON.stringify(obj))));
-}
-function decodePayload(str) {
-  return JSON.parse(decodeURIComponent(escape(atob(str))));
-}
+function encodePayload(obj) { return btoa(unescape(encodeURIComponent(JSON.stringify(obj)))); }
+function decodePayload(str) { return JSON.parse(decodeURIComponent(escape(atob(str)))); }
 
 /* ═══════════════════════════════════════════════
-   SUPABASE CONFIG
+   SUPABASE
 ══════════════════════════════════════════════════ */
 const SUPA_URL = 'https://qoadkpyoqkiujivpkiww.supabase.co';
 const SUPA_KEY = 'sb_publishable_tBIcl4yGQ2XmPnFwbmlNLQ_8HHHRmZE';
@@ -990,8 +1485,7 @@ async function supaUpsertMap(id, name, payload) {
   supaStatus('sync', 'salvando…');
   try {
     const { error } = await supa.from('maps').upsert(
-      { id, name, data: payload, updated_at: new Date().toISOString() },
-      { onConflict: 'id' }
+      { id, name, data: payload, updated_at: new Date().toISOString() }, { onConflict: 'id' }
     );
     if (error) throw error;
     supaStatus('ok', 'salvo ✔');
@@ -1011,50 +1505,39 @@ async function supaDeleteMap(id) {
 }
 
 /* ═══════════════════════════════════════════════
-   MULTI-MAP  (localStorage + Supabase)
+   MULTI-MAP
 ══════════════════════════════════════════════════ */
 const LS_KEY = 'lacustre_maps';
 let currentMapId = null;
 let currentMapName = 'Mapa sem título';
 
-function getSavedMaps() {
-  try { return JSON.parse(localStorage.getItem(LS_KEY) || '[]'); } catch { return []; }
-}
-function setSavedMapsLocal(maps) {
-  try { localStorage.setItem(LS_KEY, JSON.stringify(maps)); } catch {}
-}
+function getSavedMaps() { try { return JSON.parse(localStorage.getItem(LS_KEY) || '[]'); } catch { return []; } }
+function setSavedMapsLocal(maps) { try { localStorage.setItem(LS_KEY, JSON.stringify(maps)); } catch {} }
 
 function updateMapNameLabel() {
   document.getElementById('map-name-label').textContent = currentMapName;
 }
 
-function promptRename() {
-  if (readOnly) return;
-  const n = prompt('Nome do mapa:', currentMapName);
-  if (n && n.trim()) { currentMapName = n.trim(); updateMapNameLabel(); }
-}
-
 async function saveCurrentMap() {
   if (readOnly) return;
   if (!areas.length) { toast('Nenhuma área para salvar.', true); return; }
-
+  const now = Date.now();
+  if (now - lastSaveTime < SAVE_COOLDOWN_MS) { toast('Aguarde antes de salvar novamente.', true); return; }
+  lastSaveTime = now;
   if (!currentMapId) currentMapId = 'map_' + Date.now();
-
   const payload = areasToPayload(currentMapName);
+  if (!validatePayload(payload)) { toast('Mapa muito grande ou inválido para salvar.', true); return; }
   const entry = { id: currentMapId, name: currentMapName, date: payload.date, data: payload };
-
   const maps = getSavedMaps();
   const i = maps.findIndex(m => m.id === currentMapId);
   if (i !== -1) maps[i] = entry; else maps.push(entry);
   setSavedMapsLocal(maps);
-
-  toast('💾 Salvando na nuvem…');
+  toast('Salvando na nuvem…');
   await supaUpsertMap(currentMapId, currentMapName, payload);
-  toast('✔ Mapa salvo na nuvem!');
+  toast('Mapa salvo na nuvem!');
 }
 
 async function loadMap(id) {
-  // Try local first, then Supabase
   let maps = getSavedMaps();
   let entry = maps.find(m => m.id === id);
   if (!entry && supa) {
@@ -1069,7 +1552,7 @@ async function loadMap(id) {
   updateMapNameLabel();
   payloadToAreas(entry.data);
   closeMapsModal();
-  toast(`Mapa "${entry.name}" carregado.`);
+  toast(`"${entry.name}" carregado.`);
 }
 
 async function deleteMap(id) {
@@ -1084,7 +1567,7 @@ async function deleteMap(id) {
 
 function createNewMap() {
   const inp = document.getElementById('new-map-name');
-  const n = inp.value.trim() || 'Novo Mapa';
+  const n = sanitize(inp.value.trim()) || 'Novo Mapa';
   areas.forEach(a => drawnItems.removeLayer(a.layer));
   areas = []; drawnItems.clearLayers();
   currentMapId   = null;
@@ -1099,48 +1582,27 @@ function createNewMap() {
 function renderMapsModal(mapList) {
   const maps = mapList || getSavedMaps();
   const el   = document.getElementById('maps-list');
-  document.getElementById('link-box').classList.remove('on');
-
   if (!maps.length) {
-    el.innerHTML = '<div style="color:#4a7a9a;font-size:0.8rem;padding:8px 0">Nenhum mapa salvo ainda.</div>';
+    el.innerHTML = '<div style="color:#3d6080;font-size:0.76rem;padding:6px 10px">Nenhum mapa salvo ainda.</div>';
     return;
   }
-
   el.innerHTML = maps.map(m => {
     const d = new Date(m.date);
     const dateStr = d.toLocaleDateString('pt-BR') + ' ' + d.toLocaleTimeString('pt-BR', {hour:'2-digit',minute:'2-digit'});
     const count = (m.data && m.data.areas ? m.data.areas.length : 0);
+    const isCurrent = m.id === currentMapId;
     return `
-    <div class="map-item">
-      <div class="map-item-info">
-        <div class="map-item-name" title="${m.name}">${m.name}</div>
-        <div class="map-item-meta">${count} área(s) · ${dateStr}</div>
+    <div class="mdd-item${isCurrent ? ' active' : ''}" onclick="loadMap('${m.id}')">
+      <div style="flex:1;min-width:0">
+        <div class="mi-name">
+          ${m.name}
+          ${isCurrent ? '<span class="mi-badge">ativo</span>' : ''}
+        </div>
+        <div class="mi-meta">${count} área(s) · ${dateStr}</div>
       </div>
-      <div class="map-item-actions">
-        <button class="mi-btn open" onclick="loadMap('${m.id}')">📂 Abrir</button>
-        <button class="mi-btn link" onclick="generateLinkForMap('${m.id}')">🔗 Link</button>
-        <button class="mi-btn del"  onclick="deleteMap('${m.id}')">🗑</button>
-      </div>
+      <button class="ac-menu-btn" onclick="openMapMenu('${m.id}',this,event)" title="Opções">···</button>
     </div>`;
   }).join('');
-}
-
-async function openMapsModal() {
-  document.getElementById('maps-modal-bg').classList.add('open');
-  const el = document.getElementById('maps-list');
-  el.innerHTML = '<div style="color:#4a7a9a;font-size:0.8rem;padding:8px 0">⏳ Carregando da nuvem…</div>';
-
-  const supaMaps = await supaFetchMaps();
-  if (supaMaps.length) {
-    setSavedMapsLocal(supaMaps);
-    renderMapsModal(supaMaps);
-  } else {
-    renderMapsModal();
-  }
-}
-
-function closeMapsModal() {
-  document.getElementById('maps-modal-bg').classList.remove('open');
 }
 
 /* ═══════════════════════════════════════════════
@@ -1151,9 +1613,8 @@ function generateLink() {
   const payload = areasToPayload(currentMapName);
   const encoded = encodePayload(payload);
   const url = location.href.split('#')[0] + '#view=' + encoded;
-
   if (navigator.clipboard) {
-    navigator.clipboard.writeText(url).then(() => toast('🔗 Link copiado!')).catch(() => showLinkInModal(url));
+    navigator.clipboard.writeText(url).then(() => toast('Link copiado!')).catch(() => showLinkInModal(url));
   } else {
     showLinkInModal(url);
   }
@@ -1176,83 +1637,145 @@ async function generateLinkForMap(id) {
 }
 
 function showLinkInModal(url) {
-  const box = document.getElementById('link-box');
   document.getElementById('link-url').textContent = url;
-  box.classList.add('on');
-  openMapsModal();
+  document.getElementById('link-box').classList.add('on');
+  // Open maps dropdown to show the link
+  const dd  = document.getElementById('maps-dropdown');
+  const btn = document.getElementById('map-name-chip');
+  if (!dd.classList.contains('open')) {
+    const rect = btn.getBoundingClientRect();
+    dd.style.top  = (rect.bottom + 6) + 'px';
+    dd.style.left = rect.left + 'px';
+    btn.classList.add('open');
+    dd.classList.add('open');
+    loadMapsIntoDropdown();
+  }
 }
 
 /* ── Read-only mode ── */
 function enterReadOnly(payload) {
   readOnly = true;
   document.getElementById('readonly-banner').style.display = 'block';
-  document.getElementById('draw-tools').style.display = 'none';
-  document.getElementById('color-section').style.display = 'none';
-  document.getElementById('map-name-chip').style.cursor = 'default';
-  document.querySelectorAll('.tool-btn.neutral, .tool-btn.accent').forEach(b => b.style.display = 'none');
-  document.getElementById('sb-footer-edit').style.display = 'none';
-
+  document.getElementById('draw-tools').style.display     = 'none';
+  document.getElementById('map-name-chip').style.pointerEvents = 'none';
+  document.getElementById('btn-save').style.display        = 'none';
+  document.getElementById('btn-share').style.display       = 'none';
+  document.getElementById('sb-footer-edit').style.display  = 'none';
   currentMapName = payload.name || 'Visualização';
   updateMapNameLabel();
   payloadToAreas(payload);
-  document.title = currentMapName + ' – Mapeando Lacustre';
-}
-
-function openEditable() {
-  location.href = location.href.split('#')[0];
+  document.title = currentMapName + ' – Mapeamento Lacustre';
+  // Auto-open panel on read-only
+  togglePanel();
 }
 
 /* ═══════════════════════════════════════════════
-   EXPORT / IMPORT
+   GEOLOCALIZAÇÃO
 ══════════════════════════════════════════════════ */
-function exportGeoJSON() {
-  if (!areas.length) { toast('Nenhuma área para exportar.', true); return; }
-  const fc = {
-    type: 'FeatureCollection',
-    features: areas.map(a => {
-      const gj = a.layer.toGeoJSON();
-      gj.properties = { name:a.name, category:a.cat, law:a.law, description:a.desc, color:a.color, type:a.type,
-        _radius: (a.layer instanceof L.Circle) ? a.layer.getRadius() : null };
-      return gj;
-    })
-  };
-  const blob = new Blob([JSON.stringify(fc, null, 2)], { type:'application/json' });
-  const url  = URL.createObjectURL(blob);
-  const link = Object.assign(document.createElement('a'), { href:url, download:'areas_' + new Date().toISOString().slice(0,10) + '.geojson' });
-  link.click(); URL.revokeObjectURL(url);
-  toast(`${areas.length} área(s) exportada(s)!`);
+let userMarker  = null;
+let watchId     = null;
+let locEnabled  = false;
+
+const userIcon = L.divIcon({
+  className: '',
+  html: '<div class="user-location-icon"><div class="user-dot-pulse"></div><div class="user-dot-inner"></div></div>',
+  iconSize: [18, 18], iconAnchor: [9, 9]
+});
+
+function toggleLocation() {
+  locEnabled ? stopLocation() : startLocation();
 }
 
-function importGeoJSON(event) {
-  const file = event.target.files[0]; if (!file) return;
-  const reader = new FileReader();
-  reader.onload = e => {
-    try {
-      const data = JSON.parse(e.target.result);
-      let count = 0;
-      L.geoJSON(data, {
-        style: f => { const c = f.properties?.color||PALETTE[0]; return { color:c, fillColor:c, fillOpacity:0.28, weight:2 }; },
-        pointToLayer: (f,ll) => L.marker(ll),
-        onEachFeature: (f, layer) => {
-          const c = f.properties?.color || PALETTE[count % PALETTE.length];
-          const m = calcLayer(layer);
-          const a = { id: Date.now()+count, layer, name:f.properties?.name||('Importado '+(count+1)), cat:f.properties?.category||'', law:f.properties?.law||'', desc:f.properties?.description||'', color:c, ...m };
-          areas.push(a); drawnItems.addLayer(layer); applyStyle(a); count++;
-        }
-      });
-      if (areas.length) { try { map.fitBounds(drawnItems.getBounds(), {padding:[30,30]}); } catch(_){} }
-      renderList(); toast(`${count} área(s) importada(s)!`);
-    } catch { toast('Erro ao ler o arquivo.', true); }
-    event.target.value = '';
-  };
-  reader.readAsText(file);
+function startLocation() {
+  if (!navigator.geolocation) { toast('Geolocalização não suportada neste dispositivo.', true); return; }
+  const btn = document.getElementById('btn-location');
+  btn.classList.add('on');
+  setLocStatus('searching', '⊙ Obtendo localização…');
+  navigator.geolocation.getCurrentPosition(pos => {
+    locEnabled = true;
+    onPosition(pos);
+    watchId = navigator.geolocation.watchPosition(onPosition, onLocError, {
+      enableHighAccuracy: true, maximumAge: 4000, timeout: 12000
+    });
+  }, onLocError, { enableHighAccuracy: true, timeout: 12000 });
+}
+
+function stopLocation() {
+  if (watchId !== null) { navigator.geolocation.clearWatch(watchId); watchId = null; }
+  if (userMarker) { map.removeLayer(userMarker); userMarker = null; }
+  locEnabled = false;
+  document.getElementById('btn-location').classList.remove('on');
+  document.getElementById('loc-status').style.display = 'none';
+}
+
+function onLocError(err) {
+  document.getElementById('btn-location').classList.remove('on');
+  locEnabled = false;
+  setLocStatus('', '');
+  document.getElementById('loc-status').style.display = 'none';
+  const msgs = { 1: 'Permissão de localização negada.', 2: 'Localização indisponível.', 3: 'Tempo esgotado.' };
+  toast(msgs[err.code] || 'Erro de localização.', true);
+}
+
+function onPosition(pos) {
+  const lat = pos.coords.latitude, lng = pos.coords.longitude;
+  if (!userMarker) {
+    userMarker = L.marker([lat, lng], { icon: userIcon, zIndexOffset: 1000 }).addTo(map);
+  } else {
+    userMarker.setLatLng([lat, lng]);
+  }
+  checkInsideAreas(lat, lng);
+}
+
+/* Ray-casting point-in-polygon */
+function ptInPoly(lat, lng, latlngs) {
+  let pts = latlngs;
+  while (Array.isArray(pts) && Array.isArray(pts[0])) pts = pts[0];
+  pts = (pts || []).filter(p => p && p.lat !== undefined);
+  let inside = false;
+  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+    const xi = pts[i].lng, yi = pts[i].lat;
+    const xj = pts[j].lng, yj = pts[j].lat;
+    if (((yi > lat) !== (yj > lat)) && (lng < (xj - xi) * (lat - yi) / (yj - yi) + xi))
+      inside = !inside;
+  }
+  return inside;
+}
+
+function checkInsideAreas(lat, lng) {
+  const hits = areas.filter(a => {
+    if (!a.layer) return false;
+    if (a.layer instanceof L.Circle) {
+      return haversine(lat, lng, a.layer.getLatLng().lat, a.layer.getLatLng().lng) <= a.layer.getRadius();
+    }
+    if (a.layer.getLatLngs) return ptInPoly(lat, lng, a.layer.getLatLngs());
+    return false;
+  });
+
+  if (!hits.length) {
+    setLocStatus('loc-out',
+      '<span class="loc-dot-out">✓</span> Fora de todas as áreas demarcadas');
+  } else {
+    const tags = hits.map(a => {
+      const [fg] = CAT_COLORS[a.cat] || CAT_COLORS[''];
+      return `<span class="loc-area-tag" style="background:${fg}22;color:${fg};border:1px solid ${fg}55">${a.name}</span>`;
+    }).join(' ');
+    setLocStatus('loc-in', `<span class="loc-dot-in">⚠</span> Dentro de: ${tags}`);
+  }
+}
+
+function setLocStatus(cls, html) {
+  const el = document.getElementById('loc-status');
+  el.className = 'loc-status' + (cls ? ' ' + cls : '');
+  el.innerHTML = html;
+  el.style.display = html ? 'block' : 'none';
 }
 
 /* ═══════════════════════════════════════════════
    HINT / TOAST
 ══════════════════════════════════════════════════ */
 function showHint(html) { const h=document.getElementById('hint'); h.innerHTML=html; h.classList.add('on'); }
-function hideHint()      { document.getElementById('hint').classList.remove('on'); }
+function hideHint()     { document.getElementById('hint').classList.remove('on'); }
 
 let toastTimer;
 function toast(msg, err=false) {
@@ -1264,35 +1787,29 @@ function toast(msg, err=false) {
 /* ═══════════════════════════════════════════════
    INIT
 ══════════════════════════════════════════════════ */
-buildSwatches();
 updateMapNameLabel();
 renderList();
 
-// Check for read-only link in URL hash
+// Auto-open panel on desktop
+if (window.innerWidth > 640) togglePanel();
+
+// Check for read-only link
 (function() {
   const hash = location.hash;
   if (hash.startsWith('#view=')) {
-    try {
-      const payload = decodePayload(hash.slice(6));
-      enterReadOnly(payload);
-    } catch(e) {
-      toast('Link inválido ou corrompido.', true);
-    }
+    try { const payload = decodePayload(hash.slice(6)); enterReadOnly(payload); }
+    catch(e) { toast('Link inválido ou corrompido.', true); }
   }
 })();
 
-// Auto-carregar mapas do Supabase ao abrir a página
+// Auto-load maps from Supabase
 (async function() {
   if (readOnly || !supa) return;
   try {
     supaStatus('sync', 'conectando…');
     const supaMaps = await supaFetchMaps();
-    if (supaMaps.length) {
-      setSavedMapsLocal(supaMaps);
-      supaStatus('ok', 'nuvem ✔');
-    } else {
-      supaStatus('ok', 'nuvem');
-    }
+    if (supaMaps.length) { setSavedMapsLocal(supaMaps); supaStatus('ok', 'nuvem ✔'); }
+    else supaStatus('ok', 'nuvem');
     setTimeout(() => supaStatus('ok', 'nuvem'), 2000);
   } catch(e) {
     supaStatus('err', 'offline');
