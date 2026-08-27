@@ -415,39 +415,185 @@
     .leaflet-control-zoom { box-shadow:0 2px 10px rgba(0,0,0,0.5) !important; }
 
     /* ══════════════════════════════════════
+       MOBILE — elementos ocultos por padrão
+    ══════════════════════════════════════ */
+    #mob-ham, #mob-act,
+    #mob-backdrop,
+    #mob-action-sheet,
+    #mobile-draw-sheet,
+    #mobile-draw-controls { display: none; }
+
+    /* ══════════════════════════════════════
        RESPONSIVE — MOBILE
     ══════════════════════════════════════ */
     @media (max-width: 640px) {
-      .toolbar { padding: 0 10px; gap: 3px; height: 46px; }
-      .tb-logo { font-size: 0.82rem; }
-      .tb-sep { display: none; }
-.supa-label { display: none; }
-      .map-name-btn { max-width: 130px; font-size: 0.72rem; padding: 4px 8px; }
-      .tb-btn { padding: 5px 9px; font-size: 0.72rem; }
-      .tb-btn.primary span { display: none; }
 
-      /* Bottom sheet panel */
+      /* Toolbar: só logo + nome do mapa + dot de nuvem */
+      .toolbar { padding: 0 12px; gap: 4px; height: 50px; }
+      .tb-logo { font-size: 0.83rem; }
+      .tb-sep, .supa-label { display: none; }
+      .map-name-btn { max-width: 160px; font-size: 0.74rem; padding: 5px 10px; }
+      #draw-tools, #btn-save, #btn-share, #btn-location { display: none !important; }
+      .panel-toggle { display: none !important; }
+
+      /* Panel: bottom-sheet que sobe do fundo */
       .panel {
         top: auto; left: 0; right: 0; width: 100%; bottom: 0;
-        height: 65dvh;
+        height: 72dvh;
         border-right: none; border-top: 1px solid #1a3048;
-        border-radius: 14px 14px 0 0;
+        border-radius: 20px 20px 0 0;
         transform: translateY(110%);
       }
       .panel.open { transform: translateY(0); }
 
-      /* Toggle button at bottom-center on mobile */
-      .panel-toggle {
-        top: auto; left: 50%; bottom: 18px;
-        transform: translateX(-50%);
-        width: auto; padding: 8px 18px; border-radius: 20px;
-        font-size: 0.76rem; font-weight: 600; gap: 5px;
+      /* Eleva badges/toasts acima dos FABs */
+      #measure-badge { bottom: 100px; }
+      .loc-status    { bottom: 100px; }
+      #hint          { bottom: 100px; }
+      #toast         { bottom: 100px; }
+
+      /* ── FAB esquerdo: sanduíche (áreas) ── */
+      #mob-ham {
+        display: flex;
+        position: fixed; bottom: 22px; left: 18px;
+        width: 56px; height: 56px; border-radius: 50%;
+        background: #101e2d; border: 1px solid #1e3248;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.6);
+        color: #c5d5e4; cursor: pointer; z-index: 820;
+        align-items: center; justify-content: center;
+        transition: background 0.13s, border-color 0.13s;
+        -webkit-tap-highlight-color: transparent;
       }
-      .panel-toggle.panel-open { bottom: calc(65dvh + 10px); }
+      #mob-ham.on { background: #162535; border-color: #4a9ede66; color: #4a9ede; }
+      #mob-ham:active { background: #162535; }
+
+      /* ── FAB direito: ações ── */
+      #mob-act {
+        display: flex;
+        position: fixed; bottom: 22px; right: 18px;
+        width: 56px; height: 56px; border-radius: 50%;
+        background: #173650; border: 1px solid #1e4a6e;
+        box-shadow: 0 4px 24px rgba(0,0,0,0.65);
+        color: #6dbcf5; cursor: pointer; z-index: 820;
+        align-items: center; justify-content: center;
+        transition: background 0.13s, transform 0.2s;
+        -webkit-tap-highlight-color: transparent;
+      }
+      #mob-act.open { background: #1e4a6e; transform: rotate(45deg); }
+      #mob-act:active { background: #1e4a6e; }
+
+      /* ── Backdrop compartilhado ── */
+      #mob-backdrop {
+        display: none; position: fixed; inset: 0;
+        background: rgba(0,0,0,0.5);
+        z-index: 840; backdrop-filter: blur(2px);
+      }
+      #mob-backdrop.on { display: block; }
+
+      /* ── Sheet de ações ── */
+      #mob-action-sheet {
+        display: flex; flex-direction: column;
+        position: fixed; bottom: 0; left: 0; right: 0;
+        background: #101e2d;
+        border-radius: 22px 22px 0 0;
+        border-top: 1px solid #1a3048;
+        z-index: 860;
+        padding: 8px 0 env(safe-area-inset-bottom, 20px);
+        transform: translateY(100%);
+        transition: transform 0.28s cubic-bezier(0.22,1,0.36,1);
+        box-shadow: 0 -12px 40px rgba(0,0,0,0.7);
+      }
+      #mob-action-sheet.open { transform: translateY(0); }
+
+      .mas-handle {
+        width: 40px; height: 4px; border-radius: 2px;
+        background: #2a4460; margin: 6px auto 16px; flex-shrink: 0;
+      }
+      .mas-row {
+        display: flex; align-items: center; gap: 14px;
+        padding: 14px 20px; background: transparent; border: none;
+        color: #c5d5e4; font-size: 0.9rem; font-weight: 500;
+        cursor: pointer; font-family: inherit; text-align: left; width: 100%;
+        transition: background 0.12s; min-height: 58px;
+        -webkit-tap-highlight-color: transparent;
+      }
+      .mas-row:active { background: #162535; }
+      .mas-icon {
+        width: 42px; height: 42px; border-radius: 13px; flex-shrink: 0;
+        display: flex; align-items: center; justify-content: center;
+      }
+      .mas-label { flex: 1; line-height: 1.25; }
+      .mas-sublabel { font-size: 0.68rem; color: #5a8aaa; margin-top: 2px; }
+      .mas-badge {
+        font-size: 0.62rem; font-weight: 700; padding: 3px 9px;
+        border-radius: 10px; flex-shrink: 0;
+      }
+      .mas-chevron { color: #3d6080; font-size: 0.85rem; flex-shrink: 0; }
+      .mas-sep { height: 1px; background: #1a3048; margin: 2px 18px; }
+
+      /* ── Sheet de ferramentas de desenho ── */
+      #mobile-draw-sheet {
+        display: flex; flex-direction: column;
+        position: fixed; bottom: 0; left: 0; right: 0;
+        background: #101e2d;
+        border-radius: 22px 22px 0 0;
+        border-top: 1px solid #1a3048;
+        z-index: 870;
+        padding: 8px 0 env(safe-area-inset-bottom, 16px);
+        transform: translateY(100%);
+        transition: transform 0.28s cubic-bezier(0.22,1,0.36,1);
+        box-shadow: 0 -12px 40px rgba(0,0,0,0.7);
+      }
+      #mobile-draw-sheet.open { transform: translateY(0); }
+
+      .mds-handle {
+        width: 40px; height: 4px; border-radius: 2px;
+        background: #2a4460; margin: 6px auto 14px; flex-shrink: 0;
+      }
+      .mds-title {
+        font-size: 0.68rem; font-weight: 700; color: #6a8aaa;
+        text-transform: uppercase; letter-spacing: 0.8px;
+        padding: 0 18px 12px; flex-shrink: 0;
+      }
+      .mds-grid {
+        display: grid; grid-template-columns: repeat(5, 1fr);
+        gap: 8px; padding: 0 12px 4px;
+      }
+      .mds-btn {
+        display: flex; flex-direction: column;
+        align-items: center; justify-content: center; gap: 7px;
+        padding: 14px 4px; min-height: 80px;
+        background: #0d1b2a; border: 1px solid #1a3048;
+        border-radius: 14px; color: #c5d5e4;
+        font-size: 0.66rem; font-weight: 500;
+        cursor: pointer; font-family: inherit;
+        transition: all 0.13s; -webkit-tap-highlight-color: transparent;
+      }
+      .mds-btn:active, .mds-btn.on {
+        background: #162535; border-color: #4a9ede66; color: #4a9ede;
+      }
+
+      /* ── Controles de desenho flutuantes (Concluir/Cancelar) ── */
+      #mobile-draw-controls {
+        display: none; position: fixed;
+        bottom: 26px; left: 50%; transform: translateX(-50%);
+        z-index: 880; gap: 10px; align-items: center;
+      }
+      #mobile-draw-controls.on { display: flex; }
+      .mdc-btn {
+        padding: 15px 30px; border: none; border-radius: 30px;
+        font-size: 0.88rem; font-weight: 700;
+        cursor: pointer; font-family: inherit;
+        box-shadow: 0 4px 24px rgba(0,0,0,0.6);
+        -webkit-tap-highlight-color: transparent;
+        white-space: nowrap; transition: background 0.13s;
+      }
+      .mdc-btn.finish { background: #27ae60; color: #fff; }
+      .mdc-btn.finish:disabled { background: #1a3d25; color: #3a6a48; pointer-events: none; }
+      .mdc-btn.cancel { background: #1a1010; color: #e07070; border: 1px solid #3e1e1e; }
     }
 
     @media (min-width: 641px) {
-      /* On desktop, toggle button respects open panel */
       .panel-toggle { transition: left 0.22s cubic-bezier(0.22,1,0.36,1); }
       .panel.open ~ .panel-toggle,
       .panel-toggle.panel-open { left: 284px; }
@@ -668,6 +814,139 @@
   <button class="dd-item" style="color:#e07070" onclick="mapMenuDelete()">Excluir mapa</button>
 </div>
 
+<!-- ══════════════════════════════════════
+     MOBILE — FAB sanduíche (Áreas)
+══════════════════════════════════════ -->
+<button id="mob-ham" onclick="togglePanel()" aria-label="Áreas mapeadas">
+  <svg id="mob-ham-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+    <rect x="3" y="6"  width="18" height="2.2" rx="1.1" fill="currentColor"/>
+    <rect x="3" y="11" width="18" height="2.2" rx="1.1" fill="currentColor"/>
+    <rect x="3" y="16" width="18" height="2.2" rx="1.1" fill="currentColor"/>
+  </svg>
+</button>
+
+<!-- ══════════════════════════════════════
+     MOBILE — FAB ações (⊕)
+══════════════════════════════════════ -->
+<button id="mob-act" onclick="toggleMobActionSheet()" aria-label="Ações">
+  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+    <line x1="12" y1="5" x2="12" y2="19" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+    <line x1="5" y1="12" x2="19" y2="12" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+  </svg>
+</button>
+
+<!-- Backdrop compartilhado -->
+<div id="mob-backdrop" onclick="closeMobAllSheets()"></div>
+
+<!-- ══════════════════════════════════════
+     MOBILE — Sheet de ações
+══════════════════════════════════════ -->
+<div id="mob-action-sheet" role="dialog" aria-label="Ações do mapa">
+  <div class="mas-handle"></div>
+
+  <!-- Criar Área -->
+  <button class="mas-row" onclick="mobOpenDrawSheet()">
+    <div class="mas-icon" style="background:#0d2a18">
+      <svg width="22" height="22" viewBox="0 0 22 22" fill="none">
+        <polygon points="11,2 20,18 2,18" stroke="#4dd88a" stroke-width="1.7" fill="none" stroke-linejoin="round"/>
+        <circle cx="17" cy="17" r="5" fill="#0d1b2a"/>
+        <line x1="17" y1="14" x2="17" y2="20" stroke="#4dd88a" stroke-width="1.6" stroke-linecap="round"/>
+        <line x1="14" y1="17" x2="20" y2="17" stroke="#4dd88a" stroke-width="1.6" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <div class="mas-label">
+      Criar Área
+      <div class="mas-sublabel">Polígono, retângulo, círculo, offset, marcador</div>
+    </div>
+    <span class="mas-chevron">›</span>
+  </button>
+
+  <div class="mas-sep"></div>
+
+  <!-- Salvar -->
+  <button class="mas-row" onclick="closeMobActionSheet(); saveCurrentMap()">
+    <div class="mas-icon" style="background:#0d2040">
+      <svg width="22" height="22" viewBox="0 0 22 22" fill="none">
+        <path d="M4 4h10l4 4v10H4V4z" stroke="#6dbcf5" stroke-width="1.6" stroke-linejoin="round"/>
+        <rect x="7" y="4" width="5" height="5" rx="0.5" stroke="#6dbcf5" stroke-width="1.3"/>
+        <rect x="6" y="12" width="10" height="5" rx="0.5" stroke="#6dbcf5" stroke-width="1.3"/>
+      </svg>
+    </div>
+    <div class="mas-label">Salvar mapa</div>
+  </button>
+
+  <!-- Compartilhar -->
+  <button class="mas-row" onclick="closeMobActionSheet(); generateLink()">
+    <div class="mas-icon" style="background:#1a1228">
+      <svg width="22" height="22" viewBox="0 0 22 22" fill="none">
+        <circle cx="17" cy="5"  r="2.2" stroke="#a78bfa" stroke-width="1.5"/>
+        <circle cx="5"  cy="11" r="2.2" stroke="#a78bfa" stroke-width="1.5"/>
+        <circle cx="17" cy="17" r="2.2" stroke="#a78bfa" stroke-width="1.5"/>
+        <line x1="7.1" y1="9.9"  x2="14.9" y2="6.1"  stroke="#a78bfa" stroke-width="1.3"/>
+        <line x1="7.1" y1="12.1" x2="14.9" y2="15.9" stroke="#a78bfa" stroke-width="1.3"/>
+      </svg>
+    </div>
+    <div class="mas-label">Compartilhar link</div>
+  </button>
+
+  <div class="mas-sep"></div>
+
+  <!-- Localização -->
+  <button class="mas-row" id="mas-loc-row" onclick="closeMobActionSheet(); toggleLocation()">
+    <div class="mas-icon" style="background:#0d1f10">
+      <svg width="22" height="22" viewBox="0 0 22 22" fill="none">
+        <circle cx="11" cy="11" r="7.5" stroke="#4dd88a" stroke-width="1.5"/>
+        <circle cx="11" cy="11" r="2.2" fill="#4dd88a"/>
+        <line x1="11" y1="2"  x2="11" y2="5"  stroke="#4dd88a" stroke-width="1.5" stroke-linecap="round"/>
+        <line x1="11" y1="17" x2="11" y2="20" stroke="#4dd88a" stroke-width="1.5" stroke-linecap="round"/>
+        <line x1="2"  y1="11" x2="5"  y2="11" stroke="#4dd88a" stroke-width="1.5" stroke-linecap="round"/>
+        <line x1="17" y1="11" x2="20" y2="11" stroke="#4dd88a" stroke-width="1.5" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <div class="mas-label" id="mas-loc-label">
+      Localização
+      <div class="mas-sublabel" id="mas-loc-sub">Desativada</div>
+    </div>
+    <span class="mas-badge" id="mas-loc-badge" style="display:none;background:#27ae6022;color:#27ae60;border:1px solid #27ae6044">Ativa</span>
+  </button>
+</div>
+
+<!-- ══════════════════════════════════════
+     MOBILE — Sheet de ferramentas de desenho
+══════════════════════════════════════ -->
+<div id="mobile-draw-sheet" role="dialog" aria-label="Escolha a ferramenta">
+  <div class="mds-handle"></div>
+  <div class="mds-title">Escolha a ferramenta</div>
+  <div class="mds-grid">
+    <button class="mds-btn" id="mds-polygon" onclick="activateMobile('polygon')">
+      <svg width="30" height="26" viewBox="0 0 30 26" fill="none"><polygon points="15,2 28,24 2,24" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round"/></svg>
+      Polígono
+    </button>
+    <button class="mds-btn" id="mds-rectangle" onclick="activateMobile('rectangle')">
+      <svg width="30" height="26" viewBox="0 0 30 26" fill="none"><rect x="3" y="5" width="24" height="16" rx="1.5" stroke="currentColor" stroke-width="1.8" fill="none"/></svg>
+      Retângulo
+    </button>
+    <button class="mds-btn" id="mds-circle" onclick="activateMobile('circle')">
+      <svg width="30" height="26" viewBox="0 0 30 26" fill="none"><circle cx="15" cy="13" r="11" stroke="currentColor" stroke-width="1.8" fill="none"/></svg>
+      Círculo
+    </button>
+    <button class="mds-btn" id="mds-offset" onclick="activateMobile('offset')">
+      <svg width="30" height="26" viewBox="0 0 30 26" fill="none"><path d="M3 23 L15 5 L27 23" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round"/><path d="M5 26 L15 10 L25 26" stroke="currentColor" stroke-width="1.4" stroke-dasharray="3 2.5" fill="none" stroke-linejoin="round" opacity="0.5"/></svg>
+      Offset
+    </button>
+    <button class="mds-btn" id="mds-marker" onclick="activateMobile('marker')">
+      <svg width="30" height="26" viewBox="0 0 30 26" fill="none"><circle cx="15" cy="10" r="6" stroke="currentColor" stroke-width="1.8" fill="none"/><path d="M15 16 L15 25" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="15" cy="25" r="1.8" fill="currentColor"/></svg>
+      Marcador
+    </button>
+  </div>
+</div>
+
+<!-- Controles flutuantes durante o desenho -->
+<div id="mobile-draw-controls">
+  <button class="mdc-btn cancel" onclick="cancelDraw()">Cancelar</button>
+  <button class="mdc-btn finish" id="mdc-finish" onclick="finishDraw()" disabled>Concluir</button>
+</div>
+
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.draw/1.0.4/leaflet.draw.js"></script>
 <script>
@@ -828,6 +1107,53 @@ function togglePanel() {
   const btn = document.getElementById('panel-toggle-btn');
   btn.classList.toggle('panel-open', panelOpen);
   btn.textContent = panelOpen ? '✕' : '≡';
+  // sync FAB hamburger state
+  const ham = document.getElementById('mob-ham');
+  if (ham) ham.classList.toggle('on', panelOpen);
+}
+
+/* ── Mobile action sheet (FAB ⊕) ── */
+function toggleMobActionSheet() {
+  const sheet = document.getElementById('mob-action-sheet');
+  const fab   = document.getElementById('mob-act');
+  const bd    = document.getElementById('mob-backdrop');
+  if (sheet.classList.contains('open')) {
+    closeMobActionSheet();
+  } else {
+    sheet.classList.add('open');
+    fab.classList.add('open');
+    bd.classList.add('on');
+  }
+}
+function closeMobActionSheet() {
+  document.getElementById('mob-action-sheet').classList.remove('open');
+  document.getElementById('mob-act').classList.remove('open');
+  // only remove backdrop if draw sheet is also closed
+  if (!document.getElementById('mobile-draw-sheet').classList.contains('open')) {
+    document.getElementById('mob-backdrop').classList.remove('on');
+  }
+}
+function closeMobAllSheets() {
+  document.getElementById('mob-action-sheet').classList.remove('open');
+  document.getElementById('mob-act').classList.remove('open');
+  document.getElementById('mobile-draw-sheet').classList.remove('open');
+  document.getElementById('mob-backdrop').classList.remove('on');
+}
+function mobOpenDrawSheet() {
+  closeMobActionSheet();
+  const sheet = document.getElementById('mobile-draw-sheet');
+  sheet.classList.add('open');
+  document.getElementById('mob-backdrop').classList.add('on');
+}
+
+/* ── Mobile draw sheet ── */
+function closeMobileDrawSheet() {
+  document.getElementById('mobile-draw-sheet').classList.remove('open');
+  document.getElementById('mob-backdrop').classList.remove('on');
+}
+function activateMobile(tool) {
+  closeMobileDrawSheet();
+  activate(tool);
 }
 
 /* ── Area dropdown ── */
@@ -905,6 +1231,15 @@ function activate(tool) {
     const fb = document.getElementById('btn-finish');
     fb.style.display = 'flex'; fb.disabled = true; fb.style.opacity = '0.4';
   }
+  // Mobile: show floating draw controls
+  const mdc = document.getElementById('mobile-draw-controls');
+  if (mdc) {
+    mdc.classList.add('on');
+    const mf = document.getElementById('mdc-finish');
+    const needsFinish = (tool === 'polygon' || tool === 'rectangle' || tool === 'offset');
+    mf.style.display = needsFinish ? '' : 'none';
+    mf.disabled = true;
+  }
   showHint(HINTS[tool]);
 
   const shapeOpts = { color: DRAW_COLOR, fillColor: DRAW_COLOR, fillOpacity: 0.28, weight: 2 };
@@ -935,9 +1270,12 @@ function finishDraw() {
 }
 
 function resetBtns() {
-  document.querySelectorAll('.tb-btn, .dd-item').forEach(b => b.classList.remove('on'));
+  document.querySelectorAll('.tb-btn, .dd-item, .mds-btn').forEach(b => b.classList.remove('on'));
   document.getElementById('btn-cancel').style.display = 'none';
   document.getElementById('btn-finish').style.display = 'none';
+  // Hide mobile draw controls
+  const mdc = document.getElementById('mobile-draw-controls');
+  if (mdc) mdc.classList.remove('on');
 }
 
 /* Close all dropdowns on outside click */
@@ -954,6 +1292,7 @@ document.addEventListener('click', function(e) {
 
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
+  closeMobileDrawSheet();
   if (offsetSideClick) {
     _stopOffsetSidePicking();
     if (offsetPreviewRefLine) { map.removeLayer(offsetPreviewRefLine); offsetPreviewRefLine = null; }
@@ -972,13 +1311,16 @@ let livePoints = [];
 map.on('draw:drawvertex', function(e) {
   const markers = e.layers.getLayers();
   livePoints = markers.map(m => m.getLatLng());
+  const minPts = (activeTool === 'rectangle' || activeTool === 'offset') ? 2 : 3;
+  const ready  = livePoints.length >= minPts;
   const fb = document.getElementById('btn-finish');
   if (fb.style.display !== 'none') {
-    const minPts = (activeTool === 'rectangle' || activeTool === 'offset') ? 2 : 3;
-    const ready  = livePoints.length >= minPts;
     fb.disabled = !ready;
     fb.style.opacity = ready ? '1' : '0.4';
   }
+  // Sync mobile finish button
+  const mf = document.getElementById('mdc-finish');
+  if (mf) mf.disabled = !ready;
 });
 
 const cursorTip = document.getElementById('draw-cursor-tip');
@@ -1661,6 +2003,9 @@ function enterReadOnly(payload) {
   document.getElementById('btn-save').style.display        = 'none';
   document.getElementById('btn-share').style.display       = 'none';
   document.getElementById('sb-footer-edit').style.display  = 'none';
+  // Mobile: hide actions FAB in read-only (no saving/drawing)
+  const mobAct = document.getElementById('mob-act');
+  if (mobAct) mobAct.style.display = 'none';
   currentMapName = payload.name || 'Visualização';
   updateMapNameLabel();
   payloadToAreas(payload);
@@ -1690,9 +2035,16 @@ function startLocation() {
   if (!navigator.geolocation) { toast('Geolocalização não suportada neste dispositivo.', true); return; }
   const btn = document.getElementById('btn-location');
   btn.classList.add('on');
+  // sync action sheet location row
+  const sub = document.getElementById('mas-loc-sub');
+  if (sub) sub.textContent = 'Obtendo…';
+  const badge = document.getElementById('mas-loc-badge');
+  if (badge) badge.style.display = 'inline-flex';
   setLocStatus('searching', '⊙ Obtendo localização…');
   navigator.geolocation.getCurrentPosition(pos => {
     locEnabled = true;
+    const sub2 = document.getElementById('mas-loc-sub');
+    if (sub2) sub2.textContent = 'Ativa';
     onPosition(pos);
     watchId = navigator.geolocation.watchPosition(onPosition, onLocError, {
       enableHighAccuracy: true, maximumAge: 4000, timeout: 12000
@@ -1706,6 +2058,11 @@ function stopLocation() {
   locEnabled = false;
   document.getElementById('btn-location').classList.remove('on');
   document.getElementById('loc-status').style.display = 'none';
+  // sync action sheet location row
+  const sub = document.getElementById('mas-loc-sub');
+  if (sub) sub.textContent = 'Desativada';
+  const badge = document.getElementById('mas-loc-badge');
+  if (badge) badge.style.display = 'none';
 }
 
 function onLocError(err) {
@@ -1713,6 +2070,11 @@ function onLocError(err) {
   locEnabled = false;
   setLocStatus('', '');
   document.getElementById('loc-status').style.display = 'none';
+  // sync action sheet location row
+  const sub = document.getElementById('mas-loc-sub');
+  if (sub) sub.textContent = 'Desativada';
+  const badge = document.getElementById('mas-loc-badge');
+  if (badge) badge.style.display = 'none';
   const msgs = { 1: 'Permissão de localização negada.', 2: 'Localização indisponível.', 3: 'Tempo esgotado.' };
   toast(msgs[err.code] || 'Erro de localização.', true);
 }
