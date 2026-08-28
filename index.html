@@ -307,6 +307,20 @@
     }
     #measure-badge strong { color: #27ae60; }
 
+    /* Tile loading spinner — top-right corner of map */
+    #tile-loader {
+      display: none;
+      position: absolute; top: 56px; right: 10px;
+      width: 18px; height: 18px; z-index: 800;
+      border: 2px solid rgba(74,158,222,0.25);
+      border-top-color: #4a9ede;
+      border-radius: 50%;
+      animation: tile-spin 0.7s linear infinite;
+      pointer-events: none;
+    }
+    #tile-loader.on { display: block; }
+    @keyframes tile-spin { to { transform: rotate(360deg); } }
+
     #draw-cursor-tip {
       position: fixed; background: rgba(13,27,42,0.95); border: 1px solid #1e3248;
       border-radius: 6px; padding: 4px 10px; font-size: 0.75rem; color: #c5d5e4;
@@ -810,6 +824,7 @@
   <div id="map">
     <div id="measure-badge"></div>
     <div class="loc-status" id="loc-status"></div>
+    <div id="tile-loader"></div>
   </div>
 
   <!-- Panel toggle button (floating over map) -->
@@ -1175,20 +1190,27 @@ const map = L.map('map', {
 requestAnimationFrame(() => { map.invalidateSize({ animate: false }); });
 
 const _retina = window.devicePixelRatio > 1;
+const _tileOpts = { updateWhenZooming: false, keepBuffer: 3 };
 const baseLayers = {
   'OpenStreetMap': L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    attribution: '© OpenStreetMap', maxZoom: 19, detectRetina: true,
+    attribution: '© OpenStreetMap', maxZoom: 19, detectRetina: true, ..._tileOpts,
   }),
   'Satélite (Esri)': L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
     attribution: '© Esri', maxZoom: 19, detectRetina: false,
-    tileSize: _retina ? 512 : 256, zoomOffset: _retina ? -1 : 0,
+    tileSize: _retina ? 512 : 256, zoomOffset: _retina ? -1 : 0, ..._tileOpts,
   }),
   'Terreno': L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
     attribution: '© <a href="https://opentopomap.org">OpenTopoMap</a> © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-    maxZoom: 17, detectRetina: true,
+    maxZoom: 17, detectRetina: true, ..._tileOpts,
   }),
 };
 baseLayers['Satélite (Esri)'].addTo(map);
+
+// Tile loading indicator
+let _pendingTiles = 0;
+const _tileLoader = document.getElementById('tile-loader');
+map.on('tileloadstart', () => { if (++_pendingTiles === 1 && _tileLoader) _tileLoader.classList.add('on'); });
+map.on('tileload tileerror', () => { if (--_pendingTiles <= 0) { _pendingTiles = 0; if (_tileLoader) _tileLoader.classList.remove('on'); } });
 L.control.layers(baseLayers, {}, { position: 'topright' }).addTo(map);
 L.control.zoom({ position: 'topright' }).addTo(map);
 L.control.scale({ imperial:false, position: 'bottomright' }).addTo(map);
@@ -1236,6 +1258,10 @@ function togglePanel() {
   // sync FAB hamburger state
   const ham = document.getElementById('mob-ham');
   if (ham) ham.classList.toggle('on', panelOpen);
+  // On mobile, scroll to the area that was last clicked on the map
+  if (panelOpen && window.innerWidth <= 640) {
+    setTimeout(_scrollToHighlighted, 320); // wait for sheet animation
+  }
 }
 
 /* ── Mobile action sheet (FAB ⊕) ── */
@@ -1698,23 +1724,43 @@ const CAT_COLORS = {
   '':             ['#7f8c8d','#1a1a1a']
 };
 
+function ensurePopup(a) {
+  if (!a._popupBound) {
+    a.layer.bindPopup(makePopup(a), { maxWidth: 280 });
+    a._popupBound = true;
+  }
+}
+
 function applyStyle(a) {
   const c = (CAT_COLORS[a.cat] || CAT_COLORS[''])[0];
   a.color = c;
   if (a.layer.setStyle) a.layer.setStyle({ color: c, fillColor: c, fillOpacity: 0.28, weight: 2 });
   if (a.type !== 'Linha' && !a.area && a.layer) { const m = calcLayer(a.layer); a.area = m.area; a.perim = m.perim; a.type = m.type; }
-  a.layer.bindPopup(makePopup(a), { maxWidth: 280 });
-  a.layer.off('click').on('click', function() { a.layer.openPopup(); highlightCard(a.id); });
+  a._popupBound = false; // reset so popup is recreated if style changes
+  // Lazy popup: bind only on first click instead of upfront for every area
+  a.layer.off('click').on('click', function() { ensurePopup(a); a.layer.openPopup(); highlightCard(a.id); });
 }
 
+let _lastHighlightedId = null;
+
 function highlightCard(id) {
+  _lastHighlightedId = id;
   document.querySelectorAll('.area-card').forEach(c => c.classList.remove('selected'));
   const card = document.getElementById('card-' + id);
-  if (card) {
-    card.classList.add('selected');
-    card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-    if (!panelOpen) togglePanel();
-  }
+  if (!card) return;
+  card.classList.add('selected');
+  // Mobile: do nothing else — panel stays closed, area is already marked for when user opens it
+  if (window.innerWidth <= 640) return;
+  // Desktop: scroll into view and open panel
+  card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  if (!panelOpen) togglePanel();
+}
+
+// When panel opens on mobile, scroll to the last highlighted area
+function _scrollToHighlighted() {
+  if (_lastHighlightedId === null) return;
+  const card = document.getElementById('card-' + _lastHighlightedId);
+  if (card) card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 
 function makePopup(a) {
@@ -1741,7 +1787,12 @@ function setFilterCat(cat) {
   renderList();
 }
 
+let _renderListTimer;
 function renderList() {
+  clearTimeout(_renderListTimer);
+  _renderListTimer = setTimeout(_doRenderList, 16); // debounce — skip redundant calls within same tick
+}
+function _doRenderList() {
   const el = document.getElementById('area-list');
   const q  = (document.getElementById('filter').value || '').toLowerCase();
   const vis = areas.filter(a => {
@@ -1774,6 +1825,7 @@ function zoomTo(id) {
   if (!a) return;
   if (a.layer.getBounds) map.fitBounds(a.layer.getBounds(), { padding:[50,50], maxZoom:17 });
   else if (a.layer.getLatLng) map.setView(a.layer.getLatLng(), 16);
+  ensurePopup(a);
   a.layer.openPopup();
   highlightCard(id);
 }
@@ -1893,8 +1945,14 @@ function payloadToAreas(data, skipFit) {
   areas.forEach(a => drawnItems.removeLayer(a.layer));
   areas = [];
   drawnItems.clearLayers();
+
+  const items = data.areas || [];
+  if (!items.length) { renderList(); return; }
+
+  // Detach FeatureGroup from map — prevents N re-renders during bulk add
+  map.removeLayer(drawnItems);
   let count = 0;
-  (data.areas || []).forEach(f => {
+  items.forEach(f => {
     const props = f.properties || {};
     const catColor = (CAT_COLORS[props.cat] || CAT_COLORS[''])[0];
     let layer;
@@ -1905,7 +1963,7 @@ function payloadToAreas(data, skipFit) {
       const [lng, lat] = f.geometry.coordinates;
       layer = L.marker([lat, lng]);
     } else {
-      const lyr = L.geoJSON(f, { style: () => ({ color: catColor, fillColor: catColor, fillOpacity:0.28, weight:2 }) });
+      const lyr = L.geoJSON(f, { style: () => ({ color: catColor, fillColor: catColor, fillOpacity: 0.28, weight: 2 }) });
       layer = lyr.getLayers()[0];
     }
     if (!layer) return;
@@ -1913,14 +1971,22 @@ function payloadToAreas(data, skipFit) {
     const m = isLine
       ? { area: 0, perim: polyLineLength(layer.getLatLngs ? layer.getLatLngs() : []), type: 'Linha' }
       : calcLayer(layer);
-    const a = { id: Date.now() + count++, layer, name: sanitize(props.name||('Área '+(count))), cat: sanitize(props.cat||''), desc: sanitize(props.desc||''), color: catColor, ...m };
+    const a = { id: Date.now() + count++, layer,
+      name: sanitize(props.name || ('Área ' + count)),
+      cat:  sanitize(props.cat  || ''),
+      desc: sanitize(props.desc || ''),
+      color: catColor, ...m };
     areas.push(a);
-    drawnItems.addLayer(layer);
+    drawnItems.addLayer(layer); // no map repaint yet
     applyStyle(a);
   });
+  drawnItems.addTo(map); // single repaint for all layers
+
   renderList();
   if (!skipFit && areas.length) {
-    try { map.fitBounds(drawnItems.getBounds(), { padding:[30,30] }); } catch(_) {}
+    requestAnimationFrame(() => {
+      try { map.fitBounds(drawnItems.getBounds(), { padding: [30, 30] }); } catch(_) {}
+    });
   }
 }
 
