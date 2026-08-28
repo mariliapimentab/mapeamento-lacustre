@@ -8,10 +8,10 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' data: blob: https://fonts.googleapis.com https://fonts.gstatic.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://*.tile.openstreetmap.org https://server.arcgisonline.com https://*.opentopomap.org https://qoadkpyoqkiujivpkiww.supabase.co; img-src * data: blob:; connect-src https://qoadkpyoqkiujivpkiww.supabase.co https://*.tile.openstreetmap.org https://server.arcgisonline.com https://*.opentopomap.org;"  />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none'><circle cx='10' cy='10' r='7.5' stroke='%234a9ede' stroke-width='1.6'/><circle cx='10' cy='10' r='2.2' fill='%234a9ede'/><line x1='10' y1='1' x2='10' y2='5.2' stroke='%234a9ede' stroke-width='1.6' stroke-linecap='round'/><line x1='10' y1='14.8' x2='10' y2='19' stroke='%234a9ede' stroke-width='1.6' stroke-linecap='round'/><line x1='1' y1='10' x2='5.2' y2='10' stroke='%234a9ede' stroke-width='1.6' stroke-linecap='round'/><line x1='14.8' y1='10' x2='19' y2='10' stroke='%234a9ede' stroke-width='1.6' stroke-linecap='round'/></svg>" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.draw/1.0.4/leaflet.draw.css" />
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -79,15 +79,14 @@
       font-family: inherit; background: transparent; color: #7a9ab8;
     }
     .tb-btn:hover { background: #162535; color: #c5d5e4; border-color: #1e3248; }
-    .tb-btn.on, .tb-btn.active { background: #162535; color: #4a9ede; border-color: #284c6e; }
+    .tb-btn.on { background: #162535; color: #4a9ede; border-color: #284c6e; }
     .tb-btn.primary { background: #173650; color: #6dbcf5; border-color: #1e4a6e; }
     .tb-btn.primary:hover { background: #1e4a6e; color: #fff; }
-    .tb-btn.finish { background: #0d2a18; color: #4dd88a; border-color: #1a4a28; }
-    .tb-btn.finish:hover { background: #1e6b35; color: #fff; }
+    .tb-btn.finish, .tb-btn.area-toggle { background: #0d2a18; color: #4dd88a; border-color: #1a4a28; }
+    .tb-btn.finish:hover, .tb-btn.area-toggle:hover, .tb-btn.area-toggle.on { background: #1e6b35; color: #fff; }
+    .tb-btn.area-toggle:hover, .tb-btn.area-toggle.on { border-color: #27ae60; }
     .tb-btn.cancel-btn { background: #2a1515; color: #e07070; border-color: #3e1e1e; }
     .tb-btn.cancel-btn:hover { background: #c62828; color: #fff; }
-    .tb-btn.area-toggle { background: #0d2a18; color: #4dd88a; border-color: #1a4a28; }
-    .tb-btn.area-toggle:hover, .tb-btn.area-toggle.on { background: #1e6b35; color: #fff; border-color: #27ae60; }
 
     /* ── FLOATING DROPDOWNS (shared) ── */
     .floatdd {
@@ -342,25 +341,42 @@
        LOCALIZAÇÃO
     ══════════════════════════════════════ */
     .loc-status {
-      position: absolute; bottom: 40px; left: 50%; transform: translateX(-50%);
-      background: rgba(13,27,42,0.97); border: 1px solid #1e3248;
-      border-radius: 22px; padding: 9px 20px;
-      font-size: 0.78rem; font-weight: 500; color: #c5d5e4;
-      z-index: 1000; white-space: nowrap; pointer-events: none;
-      box-shadow: 0 4px 20px rgba(0,0,0,0.55);
-      display: none; max-width: 90vw; text-align: center;
-      transition: border-color 0.3s, background 0.3s;
+      position: fixed; top: 58px; left: 50%;
+      transform: translateX(-50%) translateY(-8px);
+      opacity: 0;
+      display: none; /* flex quando ativo */
+      align-items: center; gap: 9px;
+      border-radius: 22px; padding: 8px 16px 8px 12px;
+      font-size: 0.73rem; font-weight: 500; line-height: 1.35;
+      z-index: 9500; pointer-events: none;
+      max-width: calc(100vw - 32px);
+      box-shadow: 0 4px 18px rgba(0,0,0,0.35);
+      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      transition: opacity 0.2s ease, transform 0.22s cubic-bezier(0.34,1.56,0.64,1);
+      border: 1px solid transparent;
     }
-    .loc-status.loc-out { border-color: #27ae6055; }
-    .loc-status.loc-in  { border-color: #e74c3c66; background: rgba(30,8,8,0.97); }
-    .loc-status.loc-searching { border-color: #f39c1255; }
-    .loc-dot-out  { color: #27ae60; font-weight: 700; margin-right: 5px; }
-    .loc-dot-in   { color: #e74c3c; font-weight: 700; margin-right: 5px; }
-    .loc-dot-srch { color: #f39c12; margin-right: 5px; }
+    .loc-status.on {
+      opacity: 1; transform: translateX(-50%) translateY(0);
+    }
+    .loc-status.loc-out {
+      background: rgba(6,24,10,0.94); border-color: #27ae6044; color: #4dd88a;
+    }
+    .loc-status.loc-in {
+      background: rgba(120,6,6,0.95); border-color: #e53e3e44; color: #fff;
+      box-shadow: 0 4px 22px rgba(160,0,0,0.38);
+    }
+    .loc-status.loc-searching {
+      background: rgba(24,18,4,0.94); border-color: #f39c1233; color: #fbbf24;
+    }
+    .loc-status .ls-icon {
+      flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+      width: 16px; height: 16px;
+    }
+    .loc-status .ls-text { min-width: 0; white-space: nowrap; }
     .loc-area-tag {
-      display: inline-block; margin: 0 3px;
-      padding: 1px 8px; border-radius: 8px;
-      font-size: 0.72rem; font-weight: 700;
+      display: inline-block; margin: 0 2px;
+      padding: 0px 7px; border-radius: 8px;
+      font-size: 0.69rem; font-weight: 700;
     }
 
     /* Pulsing user dot */
@@ -397,7 +413,7 @@
     #hint kbd { background:#1e3248; border:1px solid #2a4460; border-radius:4px; padding:1px 5px; font-size:0.68rem; font-family:monospace; }
 
     #toast {
-      position:fixed; bottom:16px; left:50%;
+      position:fixed; bottom:20px; left:50%;
       transform:translateX(-50%) translateY(80px);
       background:#27ae60; color:#fff; padding:8px 20px;
       border-radius:18px; font-size:0.77rem; font-weight:600;
@@ -446,11 +462,104 @@
       }
       .panel.open { transform: translateY(0); }
 
-      /* Eleva badges/toasts acima dos FABs */
-      #measure-badge { bottom: 100px; }
-      .loc-status    { bottom: 100px; }
-      #hint          { bottom: 100px; }
-      #toast         { bottom: 100px; }
+      /* Eleva badges acima dos FABs */
+      #measure-badge { bottom: 104px; }
+      #hint          { bottom: 104px; }
+
+      /* Status de localização — topo no mobile */
+      .loc-status {
+        top: 56px;
+        font-size: 0.72rem;
+        max-width: calc(100vw - 24px);
+      }
+
+      /* ── Maps dropdown → bottom sheet no mobile ── */
+      .maps-floatdd {
+        position: fixed !important;
+        top: auto !important; left: 0 !important; right: 0 !important; bottom: 0 !important;
+        width: 100% !important; min-width: 0 !important; max-width: 100% !important;
+        max-height: 84dvh;
+        border-radius: 22px 22px 0 0 !important;
+        border-top: 1px solid #1a3048;
+        border-left: none; border-right: none; border-bottom: none;
+        padding: 0 0 max(env(safe-area-inset-bottom, 0px), 28px);
+        box-shadow: 0 -16px 48px rgba(0,0,0,0.75);
+        gap: 0;
+      }
+      /* Handle no topo do sheet */
+      .maps-floatdd::before {
+        content: '';
+        display: block; flex-shrink: 0;
+        width: 40px; height: 4px;
+        background: #2a4460; border-radius: 2px;
+        margin: 12px auto 0;
+      }
+      /* Cabeçalho */
+      .maps-floatdd .mdd-header {
+        padding: 14px 20px 10px;
+        font-size: 0.9rem; font-weight: 700;
+        color: #dce8f4; letter-spacing: 0;
+        border-bottom: 1px solid #1a3048;
+        flex-shrink: 0;
+      }
+      /* Área rolável — apenas a lista */
+      .maps-floatdd #maps-list {
+        overflow-y: auto; flex: 1; min-height: 0;
+        padding: 6px 0;
+      }
+      /* Itens de mapa */
+      .maps-floatdd .mdd-item {
+        padding: 14px 20px;
+        min-height: 62px;
+        border-radius: 0;
+        align-items: center;
+      }
+      .maps-floatdd .mdd-item .mi-name {
+        font-size: 0.9rem; font-weight: 600;
+      }
+      .maps-floatdd .mdd-item .mi-meta {
+        font-size: 0.72rem; margin-top: 3px;
+      }
+      .maps-floatdd .ac-menu-btn {
+        width: 40px; height: 40px;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 1.1rem; padding: 0;
+      }
+      /* Separador e label de seção */
+      .maps-floatdd .mdd-sep {
+        margin: 6px 0; flex-shrink: 0;
+      }
+      .maps-floatdd .mdd-section-label {
+        padding: 10px 20px 4px;
+        font-size: 0.68rem;
+      }
+      /* Campo de novo mapa */
+      .maps-floatdd .mdd-rename {
+        padding: 4px 16px 8px; margin: 0; gap: 10px; flex-shrink: 0;
+      }
+      .maps-floatdd .mdd-rename input {
+        font-size: 0.88rem;
+        padding: 12px 14px;
+        border-radius: 10px;
+      }
+      .maps-floatdd .mdd-rename button {
+        font-size: 0.85rem; font-weight: 700;
+        padding: 12px 18px;
+        border-radius: 10px;
+        white-space: nowrap;
+      }
+      /* Link box */
+      .maps-floatdd .mdd-link-box {
+        margin: 4px 16px; border-radius: 10px; flex-shrink: 0;
+      }
+
+      /* Toast acima dos FABs */
+      #toast {
+        bottom: 90px;
+        top: auto;
+        transform: translateX(-50%) translateY(180px);
+      }
+      #toast.on  { transform: translateX(-50%) translateY(0); }
 
       /* ── FAB esquerdo: sanduíche (áreas) ── */
       #mob-ham {
@@ -498,7 +607,7 @@
         border-radius: 22px 22px 0 0;
         border-top: 1px solid #1a3048;
         z-index: 860;
-        padding: 8px 0 env(safe-area-inset-bottom, 20px);
+        padding: 8px 0 max(env(safe-area-inset-bottom, 0px), 28px);
         transform: translateY(100%);
         transition: transform 0.28s cubic-bezier(0.22,1,0.36,1);
         box-shadow: 0 -12px 40px rgba(0,0,0,0.7);
@@ -507,29 +616,29 @@
 
       .mas-handle {
         width: 40px; height: 4px; border-radius: 2px;
-        background: #2a4460; margin: 6px auto 16px; flex-shrink: 0;
+        background: #2a4460; margin: 10px auto 20px; flex-shrink: 0;
       }
       .mas-row {
-        display: flex; align-items: center; gap: 14px;
-        padding: 14px 20px; background: transparent; border: none;
-        color: #c5d5e4; font-size: 0.9rem; font-weight: 500;
+        display: flex; align-items: center; gap: 16px;
+        padding: 16px 24px; background: transparent; border: none;
+        color: #c5d5e4; font-size: 0.95rem; font-weight: 500;
         cursor: pointer; font-family: inherit; text-align: left; width: 100%;
-        transition: background 0.12s; min-height: 58px;
+        transition: background 0.12s; min-height: 64px;
         -webkit-tap-highlight-color: transparent;
       }
       .mas-row:active { background: #162535; }
       .mas-icon {
-        width: 42px; height: 42px; border-radius: 13px; flex-shrink: 0;
+        width: 46px; height: 46px; border-radius: 14px; flex-shrink: 0;
         display: flex; align-items: center; justify-content: center;
       }
-      .mas-label { flex: 1; line-height: 1.25; }
-      .mas-sublabel { font-size: 0.68rem; color: #5a8aaa; margin-top: 2px; }
+      .mas-label { flex: 1; line-height: 1.3; }
+      .mas-sublabel { font-size: 0.72rem; color: #5a8aaa; margin-top: 3px; }
       .mas-badge {
-        font-size: 0.62rem; font-weight: 700; padding: 3px 9px;
+        font-size: 0.64rem; font-weight: 700; padding: 4px 10px;
         border-radius: 10px; flex-shrink: 0;
       }
       .mas-chevron { color: #3d6080; font-size: 0.85rem; flex-shrink: 0; }
-      .mas-sep { height: 1px; background: #1a3048; margin: 2px 18px; }
+      .mas-sep { height: 1px; background: #1a3048; margin: 4px 20px; }
 
       /* ── Sheet de ferramentas de desenho ── */
       #mobile-draw-sheet {
@@ -539,7 +648,7 @@
         border-radius: 22px 22px 0 0;
         border-top: 1px solid #1a3048;
         z-index: 870;
-        padding: 8px 0 env(safe-area-inset-bottom, 16px);
+        padding: 8px 0 max(env(safe-area-inset-bottom, 0px), 28px);
         transform: translateY(100%);
         transition: transform 0.28s cubic-bezier(0.22,1,0.36,1);
         box-shadow: 0 -12px 40px rgba(0,0,0,0.7);
@@ -548,21 +657,21 @@
 
       .mds-handle {
         width: 40px; height: 4px; border-radius: 2px;
-        background: #2a4460; margin: 6px auto 14px; flex-shrink: 0;
+        background: #2a4460; margin: 10px auto 18px; flex-shrink: 0;
       }
       .mds-title {
-        font-size: 0.68rem; font-weight: 700; color: #6a8aaa;
+        font-size: 0.7rem; font-weight: 700; color: #6a8aaa;
         text-transform: uppercase; letter-spacing: 0.8px;
-        padding: 0 18px 12px; flex-shrink: 0;
+        padding: 0 20px 14px; flex-shrink: 0;
       }
       .mds-grid {
         display: grid; grid-template-columns: repeat(5, 1fr);
-        gap: 8px; padding: 0 12px 4px;
+        gap: 10px; padding: 0 16px 8px;
       }
       .mds-btn {
         display: flex; flex-direction: column;
-        align-items: center; justify-content: center; gap: 7px;
-        padding: 14px 4px; min-height: 80px;
+        align-items: center; justify-content: center; gap: 8px;
+        padding: 16px 4px; min-height: 86px;
         background: #0d1b2a; border: 1px solid #1a3048;
         border-radius: 14px; color: #c5d5e4;
         font-size: 0.66rem; font-weight: 500;
@@ -610,7 +719,7 @@
 <!-- ══════════════════════════════════════
      TOOLBAR
 ══════════════════════════════════════ -->
-<div class="toolbar" id="toolbar">
+<div class="toolbar">
 
   <!-- Logo -->
   <div class="tb-logo" style="display:flex;align-items:center;gap:8px">
@@ -818,7 +927,7 @@
      MOBILE — FAB sanduíche (Áreas)
 ══════════════════════════════════════ -->
 <button id="mob-ham" onclick="togglePanel()" aria-label="Áreas mapeadas">
-  <svg id="mob-ham-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
     <rect x="3" y="6"  width="18" height="2.2" rx="1.1" fill="currentColor"/>
     <rect x="3" y="11" width="18" height="2.2" rx="1.1" fill="currentColor"/>
     <rect x="3" y="16" width="18" height="2.2" rx="1.1" fill="currentColor"/>
@@ -949,6 +1058,7 @@
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.draw/1.0.4/leaflet.draw.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script>
 /* ═══════════════════════════════════════════════
    SEGURANÇA — SANITIZAÇÃO
@@ -1055,12 +1165,28 @@ function fmtDist(m) {
 /* ═══════════════════════════════════════════════
    MAPA
 ══════════════════════════════════════════════════ */
-const map = L.map('map', { center:[-15.810,-47.860], zoom:12, zoomControl: false });
+const map = L.map('map', {
+  center: [-15.810, -47.860], zoom: 12,
+  zoomControl: false,
+  preferCanvas: false,
+});
 
+// Garante tamanho correto após o layout estabilizar (evita tiles borrados)
+requestAnimationFrame(() => { map.invalidateSize({ animate: false }); });
+
+const _retina = window.devicePixelRatio > 1;
 const baseLayers = {
-  'OpenStreetMap': L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution:'© OpenStreetMap', maxZoom:19 }),
-  'Satélite (Esri)': L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { attribution:'© Esri', maxZoom:19 }),
-  'Terreno': L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', { maxZoom:17 })
+  'OpenStreetMap': L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '© OpenStreetMap', maxZoom: 19, detectRetina: true,
+  }),
+  'Satélite (Esri)': L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+    attribution: '© Esri', maxZoom: 19, detectRetina: false,
+    tileSize: _retina ? 512 : 256, zoomOffset: _retina ? -1 : 0,
+  }),
+  'Terreno': L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
+    attribution: '© <a href="https://opentopomap.org">OpenTopoMap</a> © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+    maxZoom: 17, detectRetina: true,
+  }),
 };
 baseLayers['Satélite (Esri)'].addTo(map);
 L.control.layers(baseLayers, {}, { position: 'topright' }).addTo(map);
@@ -1138,6 +1264,8 @@ function closeMobAllSheets() {
   document.getElementById('mob-act').classList.remove('open');
   document.getElementById('mobile-draw-sheet').classList.remove('open');
   document.getElementById('mob-backdrop').classList.remove('on');
+  closeMapsModal();
+  setTimeout(() => map.invalidateSize({ animate: false }), 320);
 }
 function mobOpenDrawSheet() {
   closeMobActionSheet();
@@ -1179,11 +1307,20 @@ function toggleMapsDropdown() {
   const btn = document.getElementById('map-name-chip');
   const isOpen = dd.classList.contains('open');
   if (isOpen) { closeMapsModal(); return; }
-  const rect = btn.getBoundingClientRect();
-  dd.style.top  = (rect.bottom + 6) + 'px';
-  dd.style.left = rect.left + 'px';
+  // No mobile o CSS fixa o sheet no fundo — não aplica posição inline
+  if (window.innerWidth > 640) {
+    const rect = btn.getBoundingClientRect();
+    dd.style.top  = (rect.bottom + 6) + 'px';
+    dd.style.left = rect.left + 'px';
+  } else {
+    dd.style.top  = '';
+    dd.style.left = '';
+  }
   btn.classList.add('open');
   dd.classList.add('open');
+  if (window.innerWidth <= 640) {
+    document.getElementById('mob-backdrop').classList.add('on');
+  }
   // Load maps
   const el = document.getElementById('maps-list');
   el.innerHTML = '<div style="color:#3d6080;font-size:0.76rem;padding:6px 10px">Carregando…</div>';
@@ -1776,7 +1913,7 @@ function payloadToAreas(data, skipFit) {
     const m = isLine
       ? { area: 0, perim: polyLineLength(layer.getLatLngs ? layer.getLatLngs() : []), type: 'Linha' }
       : calcLayer(layer);
-    const a = { id: Date.now() + count++, layer, name: props.name||('Área '+(count)), cat: props.cat||'', desc: props.desc||'', color: catColor, ...m };
+    const a = { id: Date.now() + count++, layer, name: sanitize(props.name||('Área '+(count))), cat: sanitize(props.cat||''), desc: sanitize(props.desc||''), color: catColor, ...m };
     areas.push(a);
     drawnItems.addLayer(layer);
     applyStyle(a);
@@ -1789,6 +1926,15 @@ function payloadToAreas(data, skipFit) {
 
 function encodePayload(obj) { return btoa(unescape(encodeURIComponent(JSON.stringify(obj)))); }
 function decodePayload(str) { return JSON.parse(decodeURIComponent(escape(atob(str)))); }
+
+function nameToSlug(name) {
+  return (name || 'mapa')
+    .toLowerCase()
+    .normalize('NFD').replace(/[̀-ͯ]/g, '') // remove acentos
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 40) || 'mapa';
+}
 
 /* ═══════════════════════════════════════════════
    SUPABASE
@@ -1874,27 +2020,38 @@ async function saveCurrentMap() {
   const i = maps.findIndex(m => m.id === currentMapId);
   if (i !== -1) maps[i] = entry; else maps.push(entry);
   setSavedMapsLocal(maps);
-  toast('Salvando na nuvem…');
   await supaUpsertMap(currentMapId, currentMapName, payload);
-  toast('Mapa salvo na nuvem!');
+  toast('Mapa salvo!');
+}
+
+async function supaFetchMapById(id) {
+  if (!supa) return null;
+  try {
+    const { data } = await supa.from('maps').select('*').eq('id', id).single();
+    return data ? { id: data.id, name: data.name, date: data.updated_at, data: data.data } : null;
+  } catch(e) { return null; }
+}
+
+function copyUrl(url) {
+  if (navigator.clipboard) {
+    navigator.clipboard.writeText(url).then(() => toast('Link copiado!')).catch(() => showLinkInModal(url));
+  } else { showLinkInModal(url); }
 }
 
 async function loadMap(id) {
   let maps = getSavedMaps();
-  let entry = maps.find(m => m.id === id);
-  if (!entry && supa) {
-    try {
-      const { data } = await supa.from('maps').select('*').eq('id', id).single();
-      if (data) entry = { id: data.id, name: data.name, date: data.updated_at, data: data.data };
-    } catch(e) {}
-  }
+  let entry = maps.find(m => m.id === id) || await supaFetchMapById(id);
   if (!entry) return;
+  // Desativa localização ao trocar mapa
+  if (locEnabled) stopLocation();
+  setLocStatus('', '');
   currentMapId   = entry.id;
   currentMapName = entry.name;
   updateMapNameLabel();
   payloadToAreas(entry.data);
   closeMapsModal();
-  toast(`"${entry.name}" carregado.`);
+  // Aguarda animação do sheet fechar (280ms) antes de recalcular o mapa
+  setTimeout(() => map.invalidateSize({ animate: false }), 320);
 }
 
 async function deleteMap(id) {
@@ -1910,6 +2067,8 @@ async function deleteMap(id) {
 function createNewMap() {
   const inp = document.getElementById('new-map-name');
   const n = sanitize(inp.value.trim()) || 'Novo Mapa';
+  if (locEnabled) stopLocation();
+  setLocStatus('', '');
   areas.forEach(a => drawnItems.removeLayer(a.layer));
   areas = []; drawnItems.clearLayers();
   currentMapId   = null;
@@ -1950,30 +2109,33 @@ function renderMapsModal(mapList) {
 /* ═══════════════════════════════════════════════
    LINK COMPARTILHÁVEL
 ══════════════════════════════════════════════════ */
-function generateLink() {
+function buildShortUrl(mapId, mapName) {
+  const base = location.href.split('#')[0].split('?')[0];
+  return base + '#share=' + nameToSlug(mapName) + '/' + mapId;
+}
+
+async function generateLink() {
   if (!areas.length) { toast('Adicione áreas antes de gerar o link.', true); return; }
-  const payload = areasToPayload(currentMapName);
-  const encoded = encodePayload(payload);
-  const url = location.href.split('#')[0] + '#view=' + encoded;
-  if (navigator.clipboard) {
-    navigator.clipboard.writeText(url).then(() => toast('Link copiado!')).catch(() => showLinkInModal(url));
-  } else {
-    showLinkInModal(url);
+  // Link curto via Supabase quando disponível e mapa já tem ID
+  if (supa && currentMapId) {
+    const payload = areasToPayload(currentMapName);
+    if (validatePayload(payload)) await supaUpsertMap(currentMapId, currentMapName, payload);
+    copyUrl(buildShortUrl(currentMapId, currentMapName));
+    return;
   }
+  // Fallback: payload completo na URL
+  const payload = areasToPayload(currentMapName);
+  const url = location.href.split('#')[0].split('?')[0] + '#view=' + encodePayload(payload);
+  copyUrl(url);
 }
 
 async function generateLinkForMap(id) {
-  let maps = getSavedMaps();
-  let entry = maps.find(m => m.id === id);
-  if (!entry && supa) {
-    try {
-      const { data } = await supa.from('maps').select('*').eq('id', id).single();
-      if (data) entry = { id: data.id, name: data.name, date: data.updated_at, data: data.data };
-    } catch(e) {}
-  }
+  const maps = getSavedMaps();
+  const entry = maps.find(m => m.id === id) || await supaFetchMapById(id);
   if (!entry) return;
-  const encoded = encodePayload(entry.data);
-  const url = location.href.split('#')[0] + '#view=' + encoded;
+  const url = supa
+    ? buildShortUrl(entry.id, entry.name)
+    : location.href.split('#')[0].split('?')[0] + '#view=' + encodePayload(entry.data);
   showLinkInModal(url);
   if (navigator.clipboard) navigator.clipboard.writeText(url).catch(()=>{});
 }
@@ -1985,9 +2147,15 @@ function showLinkInModal(url) {
   const dd  = document.getElementById('maps-dropdown');
   const btn = document.getElementById('map-name-chip');
   if (!dd.classList.contains('open')) {
-    const rect = btn.getBoundingClientRect();
-    dd.style.top  = (rect.bottom + 6) + 'px';
-    dd.style.left = rect.left + 'px';
+    if (window.innerWidth > 640) {
+      const rect = btn.getBoundingClientRect();
+      dd.style.top  = (rect.bottom + 6) + 'px';
+      dd.style.left = rect.left + 'px';
+    } else {
+      dd.style.top  = '';
+      dd.style.left = '';
+      document.getElementById('mob-backdrop').classList.add('on');
+    }
     btn.classList.add('open');
     dd.classList.add('open');
     loadMapsIntoDropdown();
@@ -2031,20 +2199,21 @@ function toggleLocation() {
   locEnabled ? stopLocation() : startLocation();
 }
 
+function _syncLocSheetUI(subText, badgeVisible) {
+  const sub = document.getElementById('mas-loc-sub');
+  if (sub) sub.textContent = subText;
+  const badge = document.getElementById('mas-loc-badge');
+  if (badge) badge.style.display = badgeVisible ? 'inline-flex' : 'none';
+}
+
 function startLocation() {
   if (!navigator.geolocation) { toast('Geolocalização não suportada neste dispositivo.', true); return; }
-  const btn = document.getElementById('btn-location');
-  btn.classList.add('on');
-  // sync action sheet location row
-  const sub = document.getElementById('mas-loc-sub');
-  if (sub) sub.textContent = 'Obtendo…';
-  const badge = document.getElementById('mas-loc-badge');
-  if (badge) badge.style.display = 'inline-flex';
-  setLocStatus('searching', '⊙ Obtendo localização…');
+  document.getElementById('btn-location').classList.add('on');
+  _syncLocSheetUI('Obtendo…', true);
+  setLocStatus('loc-searching', 'Obtendo localização…');
   navigator.geolocation.getCurrentPosition(pos => {
     locEnabled = true;
-    const sub2 = document.getElementById('mas-loc-sub');
-    if (sub2) sub2.textContent = 'Ativa';
+    _syncLocSheetUI('Ativa', true);
     onPosition(pos);
     watchId = navigator.geolocation.watchPosition(onPosition, onLocError, {
       enableHighAccuracy: true, maximumAge: 4000, timeout: 12000
@@ -2057,24 +2226,15 @@ function stopLocation() {
   if (userMarker) { map.removeLayer(userMarker); userMarker = null; }
   locEnabled = false;
   document.getElementById('btn-location').classList.remove('on');
-  document.getElementById('loc-status').style.display = 'none';
-  // sync action sheet location row
-  const sub = document.getElementById('mas-loc-sub');
-  if (sub) sub.textContent = 'Desativada';
-  const badge = document.getElementById('mas-loc-badge');
-  if (badge) badge.style.display = 'none';
+  setLocStatus('', '');
+  _syncLocSheetUI('Desativada', false);
 }
 
 function onLocError(err) {
   document.getElementById('btn-location').classList.remove('on');
   locEnabled = false;
   setLocStatus('', '');
-  document.getElementById('loc-status').style.display = 'none';
-  // sync action sheet location row
-  const sub = document.getElementById('mas-loc-sub');
-  if (sub) sub.textContent = 'Desativada';
-  const badge = document.getElementById('mas-loc-badge');
-  if (badge) badge.style.display = 'none';
+  _syncLocSheetUI('Desativada', false);
   const msgs = { 1: 'Permissão de localização negada.', 2: 'Localização indisponível.', 3: 'Tempo esgotado.' };
   toast(msgs[err.code] || 'Erro de localização.', true);
 }
@@ -2115,22 +2275,33 @@ function checkInsideAreas(lat, lng) {
   });
 
   if (!hits.length) {
-    setLocStatus('loc-out',
-      '<span class="loc-dot-out">✓</span> Fora de todas as áreas demarcadas');
+    setLocStatus('loc-out', 'Fora das áreas demarcadas');
   } else {
     const tags = hits.map(a => {
       const [fg] = CAT_COLORS[a.cat] || CAT_COLORS[''];
-      return `<span class="loc-area-tag" style="background:${fg}22;color:${fg};border:1px solid ${fg}55">${a.name}</span>`;
+      return `<span class="loc-area-tag" style="background:${fg}44;color:#fff;border:1px solid ${fg}99">${a.name}</span>`;
     }).join(' ');
-    setLocStatus('loc-in', `<span class="loc-dot-in">⚠</span> Dentro de: ${tags}`);
+    setLocStatus('loc-in', `Dentro de: ${tags}`);
   }
 }
 
-function setLocStatus(cls, html) {
+const LOC_ICONS = {
+  'loc-out': '<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6.8" stroke="currentColor" stroke-width="1.4"/><path d="M5 8l2.1 2.1 3.9-3.9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  'loc-in':  '<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6.8" stroke="currentColor" stroke-width="1.4"/><line x1="8" y1="5" x2="8" y2="9.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="8" cy="11.5" r="1.1" fill="currentColor"/></svg>',
+  'loc-searching': '<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6.5" stroke="currentColor" stroke-width="1.4" stroke-dasharray="2.8 2" stroke-linecap="round"/><circle cx="8" cy="8" r="1.8" fill="currentColor"/></svg>',
+};
+
+function setLocStatus(cls, textHtml) {
   const el = document.getElementById('loc-status');
+  if (!cls && !textHtml) {
+    el.classList.remove('on');
+    setTimeout(() => { el.style.display = 'none'; el.className = 'loc-status'; }, 220);
+    return;
+  }
   el.className = 'loc-status' + (cls ? ' ' + cls : '');
-  el.innerHTML = html;
-  el.style.display = html ? 'block' : 'none';
+  el.innerHTML = `<span class="ls-icon">${LOC_ICONS[cls] || ''}</span><span class="ls-text">${textHtml}</span>`;
+  el.style.display = 'flex';
+  requestAnimationFrame(() => el.classList.add('on'));
 }
 
 /* ═══════════════════════════════════════════════
@@ -2143,7 +2314,7 @@ let toastTimer;
 function toast(msg, err=false) {
   const el=document.getElementById('toast'); el.textContent=msg;
   el.className='on'+(err?' err':''); clearTimeout(toastTimer);
-  toastTimer=setTimeout(()=>el.className='',3500);
+  toastTimer=setTimeout(()=>el.className='',3000);
 }
 
 /* ═══════════════════════════════════════════════
@@ -2155,23 +2326,60 @@ renderList();
 // Auto-open panel on desktop
 if (window.innerWidth > 640) togglePanel();
 
-// Check for read-only link
-(function() {
+// Check for read-only link (#view= legacy or #share=slug/id)
+(async function() {
   const hash = location.hash;
+
   if (hash.startsWith('#view=')) {
     try { const payload = decodePayload(hash.slice(6)); enterReadOnly(payload); }
     catch(e) { toast('Link inválido ou corrompido.', true); }
+    return;
   }
-})();
 
-// Auto-load maps from Supabase
-(async function() {
-  if (readOnly || !supa) return;
+  if (hash.startsWith('#share=')) {
+    // Formato: #share=nome-do-mapa/map_id
+    const part  = hash.slice(7);               // "nome-do-mapa/map_id"
+    const slash = part.lastIndexOf('/');
+    const mapId = slash >= 0 ? part.slice(slash + 1) : part;
+    if (supa && mapId) {
+      try {
+        supaStatus('sync', 'carregando…');
+        const { data, error } = await supa.from('maps').select('*').eq('id', mapId).single();
+        if (error || !data) throw new Error('not found');
+        enterReadOnly(data.data);
+        supaStatus('ok', 'nuvem');
+        return;
+      } catch(e) {
+        toast('Mapa não encontrado ou link expirado.', true);
+        supaStatus('err', 'offline');
+      }
+    } else {
+      toast('Link inválido — Supabase indisponível.', true);
+    }
+    return;
+  }
+
+  // Sem hash: auto-load maps e abre "pesca proibida" como padrão
+  if (!supa) return;
   try {
     supaStatus('sync', 'conectando…');
     const supaMaps = await supaFetchMaps();
-    if (supaMaps.length) { setSavedMapsLocal(supaMaps); supaStatus('ok', 'nuvem ✔'); }
-    else supaStatus('ok', 'nuvem');
+    if (supaMaps.length) {
+      setSavedMapsLocal(supaMaps);
+      supaStatus('ok', 'nuvem ✔');
+      // Carrega "pesca proibida" como mapa padrão
+      const DEFAULT_MAP = 'pesca proibida';
+      const def = supaMaps.find(m =>
+        m.name.toLowerCase().includes(DEFAULT_MAP)
+      );
+      if (def) {
+        currentMapId   = def.id;
+        currentMapName = def.name;
+        updateMapNameLabel();
+        payloadToAreas(def.data);
+        document.title = def.name + ' – Mapeamento Lacustre';
+      }
+    } else supaStatus('ok', 'nuvem');
     setTimeout(() => supaStatus('ok', 'nuvem'), 2000);
   } catch(e) {
     supaStatus('err', 'offline');
