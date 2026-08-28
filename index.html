@@ -1188,20 +1188,28 @@ const map = L.map('map', {
 
 // Garante tamanho correto após o layout estabilizar (evita tiles borrados)
 requestAnimationFrame(() => { map.invalidateSize({ animate: false }); });
+// Recalcula tamanho ao girar o dispositivo (evita mapa cortado/borrado após rotação)
+window.addEventListener('orientationchange', () => {
+  setTimeout(() => map.invalidateSize({ animate: false }), 300);
+});
 
-const _retina = window.devicePixelRatio > 1;
-const _tileOpts = { updateWhenZooming: false, keepBuffer: 3 };
+const _dpr = window.devicePixelRatio || 1;
+const _retina = _dpr > 1;
+// updateWhenZooming:true evita tiles borrados durante pinch-zoom no mobile
+// updateWhenIdle:false carrega tiles enquanto arrasta (não só ao soltar)
+const _tileOpts = { updateWhenZooming: true, updateWhenIdle: false, keepBuffer: 3 };
 const baseLayers = {
   'OpenStreetMap': L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    attribution: '© OpenStreetMap', maxZoom: 19, detectRetina: true, ..._tileOpts,
+    attribution: '© OpenStreetMap', maxZoom: 19, maxNativeZoom: 19, detectRetina: true, ..._tileOpts,
   }),
   'Satélite (Esri)': L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
-    attribution: '© Esri', maxZoom: 19, detectRetina: false,
+    attribution: '© Esri', maxZoom: 19, maxNativeZoom: 19, detectRetina: false,
+    // Tiles de 512px em telas retina: mesma área geográfica com o dobro de pixels → mais nítido
     tileSize: _retina ? 512 : 256, zoomOffset: _retina ? -1 : 0, ..._tileOpts,
   }),
   'Terreno': L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
     attribution: '© <a href="https://opentopomap.org">OpenTopoMap</a> © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-    maxZoom: 17, detectRetina: true, ..._tileOpts,
+    maxZoom: 17, maxNativeZoom: 17, detectRetina: true, ..._tileOpts,
   }),
 };
 baseLayers['Satélite (Esri)'].addTo(map);
