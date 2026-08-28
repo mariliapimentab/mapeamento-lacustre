@@ -443,6 +443,14 @@
     .leaflet-popup-content-wrapper { border-radius:10px !important; }
     .leaflet-control-scale-line { background:rgba(13,27,42,0.8) !important; color:#7a9ab8 !important; border-color:#1e3248 !important; }
     .leaflet-control-zoom { box-shadow:0 2px 10px rgba(0,0,0,0.5) !important; }
+    /* Seletor de camadas mobile — evita cobrir outros controles */
+    @media (max-width: 640px) {
+      .leaflet-top.leaflet-right { top: 54px !important; right: 8px !important; }
+      .leaflet-control-layers { background: #101e2d !important; border: 1px solid #1e3248 !important; border-radius: 8px !important; }
+      .leaflet-control-layers label { color: #c5d5e4 !important; font-size: 0.82rem !important; }
+      .leaflet-control-layers-toggle { background-color: #101e2d !important; width: 34px !important; height: 34px !important; }
+      .leaflet-control-layers-expanded { padding: 8px 12px !important; min-width: 140px !important; }
+    }
 
     /* ══════════════════════════════════════
        MOBILE — elementos ocultos por padrão
@@ -1193,8 +1201,6 @@ window.addEventListener('orientationchange', () => {
   setTimeout(() => map.invalidateSize({ animate: false }), 300);
 });
 
-const _dpr = window.devicePixelRatio || 1;
-const _retina = _dpr > 1;
 // updateWhenZooming:true evita tiles borrados durante pinch-zoom no mobile
 // updateWhenIdle:false carrega tiles enquanto arrasta (não só ao soltar)
 const _tileOpts = { updateWhenZooming: true, updateWhenIdle: false, keepBuffer: 3 };
@@ -1202,10 +1208,10 @@ const baseLayers = {
   'OpenStreetMap': L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
     attribution: '© OpenStreetMap', maxZoom: 19, maxNativeZoom: 19, detectRetina: true, ..._tileOpts,
   }),
+  // detectRetina:true faz o Leaflet buscar tiles do nível z+1 em telas retina
+  // → imagem de satélite com o dobro de detalhe, escalada para o zoom atual = mais nítida
   'Satélite (Esri)': L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
-    attribution: '© Esri', maxZoom: 19, maxNativeZoom: 19, detectRetina: false,
-    // Tiles de 512px em telas retina: mesma área geográfica com o dobro de pixels → mais nítido
-    tileSize: _retina ? 512 : 256, zoomOffset: _retina ? -1 : 0, ..._tileOpts,
+    attribution: '© Esri', maxZoom: 19, maxNativeZoom: 19, detectRetina: true, ..._tileOpts,
   }),
   'Terreno': L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
     attribution: '© <a href="https://opentopomap.org">OpenTopoMap</a> © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
@@ -1213,6 +1219,9 @@ const baseLayers = {
   }),
 };
 baseLayers['Satélite (Esri)'].addTo(map);
+
+// Recalcula tamanho ao trocar camada (evita tiles borrados após troca no mobile)
+map.on('baselayerchange', () => { setTimeout(() => map.invalidateSize({ animate: false }), 150); });
 
 // Tile loading indicator
 let _pendingTiles = 0;
