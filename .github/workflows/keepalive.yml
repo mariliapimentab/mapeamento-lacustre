@@ -1,0 +1,18 @@
+name: Supabase keep-alive
+
+on:
+  schedule:
+    - cron: '17 9 * * *'
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Consulta a tabela maps
+        run: |
+          code=$(curl -s -o /dev/null -w "%{http_code}" \
+            "https://qoadkpyoqkiujivpkiww.supabase.co/rest/v1/maps?select=id&limit=1" \
+            -H "apikey: sb_publishable_tBIcl4yGQ2XmPnFwbmlNLQ_8HHHRmZE")
+          echo "HTTP $code"
+          [ "$code" = "200" ]
